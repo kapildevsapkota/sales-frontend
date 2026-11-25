@@ -19,6 +19,16 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@/components/ui/alert-dialog";
+import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -74,6 +84,7 @@ export default function TreatmentStaffManager({
   const [editingCustomer, setEditingCustomer] =
     useState<CustomerTreatment | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null);
 
   // Filters state based on django CustomerTreatmentFilter
   const [page, setPage] = useState<number>(1);
@@ -132,11 +143,14 @@ export default function TreatmentStaffManager({
   };
 
   const handleDelete = async (id: number, name: string) => {
-    if (
-      !confirm(`Are you sure you want to delete treatment record for ${name}?`)
-    )
-      return;
+    setDeleteTarget({ id, name });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    const { id, name } = deleteTarget;
     setDeletingId(id);
+    setDeleteTarget(null);
     try {
       await deleteCustomerTreatment(id);
       toast.success(`Treatment record for ${name} deleted successfully.`);
@@ -436,30 +450,37 @@ export default function TreatmentStaffManager({
 
           {/* Pagination Controls */}
           {totalCount > 0 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t text-sm text-gray-600">
-              <div>
-                Showing <span className="font-semibold text-gray-900">{customers.length}</span> of{" "}
-                <span className="font-semibold text-gray-900">{totalCount}</span> results
-              </div>
-              <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t bg-slate-50/60">
+              <p className="text-sm text-gray-500">
+                Showing{" "}
+                <span className="font-semibold text-gray-800">{customers.length}</span>{" "}
+                of{" "}
+                <span className="font-semibold text-gray-800">{totalCount}</span>{" "}
+                results
+              </p>
+              <div className="flex items-center gap-1.5">
                 <Button
                   variant="outline"
                   size="sm"
                   disabled={!hasPrevious || page <= 1 || loading}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="h-8 gap-1 text-xs"
+                  className="h-8 px-3 gap-1 text-xs font-medium border-gray-200 hover:bg-gray-100 disabled:opacity-40"
                 >
-                  <ChevronLeft className="w-4 h-4" /> Previous
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  Previous
                 </Button>
-                <span className="px-2 text-xs font-medium">Page {page}</span>
+                <div className="flex items-center justify-center min-w-[72px] h-8 px-3 rounded-md border border-gray-200 bg-white text-xs font-semibold text-gray-700 select-none">
+                  Page {page}
+                </div>
                 <Button
                   variant="outline"
                   size="sm"
                   disabled={!hasNext || loading}
                   onClick={() => setPage((p) => p + 1)}
-                  className="h-8 gap-1 text-xs"
+                  className="h-8 px-3 gap-1 text-xs font-medium border-gray-200 hover:bg-gray-100 disabled:opacity-40"
                 >
-                  Next <ChevronRight className="w-4 h-4" />
+                  Next
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </Button>
               </div>
             </div>
@@ -487,6 +508,43 @@ export default function TreatmentStaffManager({
           />
         </DialogContent>
       </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-rose-600">
+              <Trash2 className="w-5 h-5" />
+              Delete Treatment Record
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-gray-600 text-sm leading-relaxed">
+              Are you sure you want to permanently delete the treatment record for{" "}
+              <span className="font-semibold text-gray-900">
+                {deleteTarget?.name}
+              </span>
+              ? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              onClick={() => setDeleteTarget(null)}
+              className="border-gray-200"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="bg-rose-600 hover:bg-rose-700 text-white gap-2"
+            >
+              <Trash2 className="w-4 h-4" />
+              Delete Record
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
