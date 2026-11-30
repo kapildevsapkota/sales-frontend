@@ -81,7 +81,7 @@ const ORDER_STATUS_OPTIONS = [
 const getOrderStatusDotColor = (status: string) => {
   switch (status) {
     case "Confirmed":
-      return "bg-emerald-500";
+      return "bg-emerald-800";
     case "Delivered":
       return "bg-green-500";
     case "Processing":

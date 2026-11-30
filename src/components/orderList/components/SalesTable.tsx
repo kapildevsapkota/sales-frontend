@@ -398,14 +398,21 @@ Tracking Code: ${sale.tracking_code}
                               disabled={updatingOrderIds.includes(sale.id)}
                             >
                               <SelectTrigger
-                                className="min-w-[140px] bg-white"
+                                className={`min-w-[140px] ${
+                                  sale.order_status === "Confirmed"
+                                    ? "bg-emerald-800 text-white border-emerald-900"
+                                    : "bg-white"
+                                }`}
                                 aria-label={`Order status for ${sale.order_code || sale.id}`}
                               >
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="Pending">Pending</SelectItem>
-                                <SelectItem value="Confirmed">Confirmed</SelectItem>
+                                <SelectItem value="Confirmed">
+                                  <span className="mr-2 inline-block h-3 w-3 rounded-full bg-emerald-800" aria-hidden="true" />
+                                  Confirmed
+                                </SelectItem>
                               </SelectContent>
                             </Select>
                           ) : (

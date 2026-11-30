@@ -197,7 +197,7 @@ export function TableBody({
       case "Delivered":
         return "bg-green-500"; // Green for delivered
       case "Confirmed":
-        return "bg-emerald-500";
+        return "bg-emerald-800";
       case "Pending":
         return "bg-yellow-500"; // Yellow for pending
       case "Cancelled":

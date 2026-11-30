@@ -8,7 +8,7 @@ export function getOrderStatusColor(status: string) {
     case "Processing":
       return "bg-blue-100 text-blue-800";
     case "Confirmed":
-      return "bg-emerald-100 text-emerald-800";
+      return "bg-emerald-800 text-white";
     case "Delivered":
       return "bg-green-100 text-green-800";
     case "Sent to Dash":
