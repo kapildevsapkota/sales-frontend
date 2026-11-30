@@ -100,6 +100,7 @@ export function OrderFilters({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="Confirmed">Confirmed</SelectItem>
                 <SelectItem value="Verified">Verified</SelectItem>
                 <SelectItem value="Sent to YDM">Sent to YDM</SelectItem>
                 <SelectItem value="Sent to Pathao">Sent to Pathao</SelectItem>

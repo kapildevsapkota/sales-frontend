@@ -56,6 +56,7 @@ interface FranchiseOrdersTableBodyProps {
 
 const ORDER_STATUS_OPTIONS = [
   "Pending",
+  "Confirmed",
   "Processing",
   "Sent to YDM",
   "Sent to Dash",
@@ -79,6 +80,8 @@ const ORDER_STATUS_OPTIONS = [
 
 const getOrderStatusDotColor = (status: string) => {
   switch (status) {
+    case "Confirmed":
+      return "bg-emerald-500";
     case "Delivered":
       return "bg-green-500";
     case "Processing":

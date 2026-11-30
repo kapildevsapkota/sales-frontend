@@ -17,6 +17,7 @@ export enum PaymentMethod {
 
 export enum OrderStatus {
   Pending = "Pending",
+  Confirmed = "Confirmed",
   Processing = "Processing",
   Shipped = "Shipped",
   Delivered = "Delivered",

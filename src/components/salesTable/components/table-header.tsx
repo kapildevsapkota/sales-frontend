@@ -423,6 +423,7 @@ export function TableHeader({
             <SelectContent>
               <SelectItem value="all">All Status</SelectItem>
               <SelectItem value="Pending">Pending</SelectItem>
+              <SelectItem value="Confirmed">Confirmed</SelectItem>
               <SelectItem value="Processing">Processing</SelectItem>
               <SelectItem value="Sent to Dash">Sent to Dash</SelectItem>
               <SelectItem value="Sent to Daraz">Sent to Daraz</SelectItem>

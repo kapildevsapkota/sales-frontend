@@ -196,6 +196,8 @@ export function TableBody({
         return "bg-yellow-800"; // Blue for sent to YDM
       case "Delivered":
         return "bg-green-500"; // Green for delivered
+      case "Confirmed":
+        return "bg-emerald-500";
       case "Pending":
         return "bg-yellow-500"; // Yellow for pending
       case "Cancelled":
@@ -296,6 +298,15 @@ export function TableBody({
                                   }
                                 ></span>
                                 Pending
+                              </SelectItem>
+                              <SelectItem value="Confirmed">
+                                <span
+                                  className={
+                                    getOrderStatusColor("Confirmed") +
+                                    " rounded-full w-4 h-4 inline-block mr-2"
+                                  }
+                                ></span>
+                                Confirmed
                               </SelectItem>
                               <SelectItem value="Processing">
                                 <span

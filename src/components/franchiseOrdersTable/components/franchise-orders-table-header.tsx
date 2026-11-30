@@ -221,6 +221,7 @@ export function FranchiseOrdersTableHeader({
             <SelectContent className="max-h-60">
               <SelectItem value="all">All Status</SelectItem>
               <SelectItem value="Pending">Pending</SelectItem>
+              <SelectItem value="Confirmed">Confirmed</SelectItem>
               <SelectItem value="Processing">Processing</SelectItem>
               <SelectItem value="Sent to Dash">Sent to Dash</SelectItem>
               <SelectItem value="Sent to YDM">Sent to YDM</SelectItem>

@@ -124,6 +124,7 @@ function CommentPopover({ trackingNumber }: { trackingNumber: string }) {
 
 const STATUS_CHOICES = [
   { label: "Order Placed", value: "ORDER_PLACED" },
+  { label: "Confirmed", value: "CONFIRMED" },
   { label: "Order Verified", value: "ORDER_VERIFIED" },
   { label: "Received At Office", value: "RECEIVED_AT_OFFICE" },
   { label: "Ready for Dispatch", value: "READY_FOR_DISPATCH" },
