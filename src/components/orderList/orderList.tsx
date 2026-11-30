@@ -11,7 +11,9 @@ import { PaymentImageModal } from "@/components/orderList/components/PaymentImag
 import { Button } from "@/components/ui/button";
 import { useColumns } from "@/hooks/useColumns";
 import { useSalesData } from "@/hooks/useSalesData";
-import type { SalesResponse } from "@/types/sale";
+import { api } from "@/lib/api";
+import { showError, showSuccess } from "@/lib/alerts";
+import type { SaleItem, SalesResponse } from "@/types/sale";
 import type { DateRange } from "react-day-picker";
 
 export default function OrderList({
@@ -44,6 +46,34 @@ export default function OrderList({
     setSales,
     setDisplayData,
   } = useSalesData(endpoint);
+
+  const [updatingOrderIds, setUpdatingOrderIds] = useState<number[]>([]);
+
+  const handleOrderStatusChange = async (sale: SaleItem, status: string) => {
+    if (
+      !["Pending", "Confirmed"].includes(sale.order_status) ||
+      !["Pending", "Confirmed"].includes(status) ||
+      sale.order_status === status
+    ) return;
+
+    setUpdatingOrderIds((ids) => [...ids, sale.id]);
+    try {
+      await api.patch(`/api/sales/orders/${sale.id}/`, {
+        order_status: status,
+      });
+      const updateOrder = (order: SaleItem) =>
+        order.id === sale.id ? { ...order, order_status: status } : order;
+      setDisplayData((orders) => orders.map(updateOrder));
+      setSales((previous) => previous
+        ? { ...previous, results: previous.results.map(updateOrder) }
+        : previous);
+      showSuccess(`Order status updated to ${status}`);
+    } catch {
+      showError("Failed to update order status. Please try again.");
+    } finally {
+      setUpdatingOrderIds((ids) => ids.filter((id) => id !== sale.id));
+    }
+  };
 
   // Handle search input change
   const handleSearchInputChange = useCallback(
@@ -170,6 +200,8 @@ export default function OrderList({
         isLoading={isLoading}
         currentPage={currentPage}
         pageSize={pageSize}
+        onOrderStatusChange={endpoint === "/api/sales/orders/" ? handleOrderStatusChange : undefined}
+        updatingOrderIds={updatingOrderIds}
         onViewPaymentImage={handleViewPaymentImage}
         onPageChange={(page) => fetchSales(page)}
       />

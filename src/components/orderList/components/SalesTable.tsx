@@ -6,6 +6,7 @@ import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import {
@@ -28,6 +29,8 @@ interface SalesTableProps {
   pageSize: number;
   onViewPaymentImage: (imageUrl: string) => void;
   onPageChange: (page: number) => void;
+  onOrderStatusChange?: (sale: SaleItem, status: string) => Promise<void>;
+  updatingOrderIds?: number[];
 }
 
 export function SalesTable({
@@ -39,6 +42,8 @@ export function SalesTable({
   pageSize,
   onViewPaymentImage,
   onPageChange,
+  onOrderStatusChange,
+  updatingOrderIds = [],
 }: SalesTableProps) {
   const tableRef = useRef<HTMLTableElement>(null);
   const router = useRouter();
@@ -386,9 +391,28 @@ Tracking Code: ${sale.tracking_code}
                         {column.id === "index" ? (
                           (currentPage - 1) * pageSize + index + 1
                         ) : column.id === "order_status" ? (
-                          <div className="flex items-center">
-                            {sale.order_status}
-                          </div>
+                          onOrderStatusChange && ["Pending", "Confirmed"].includes(sale.order_status) ? (
+                            <Select
+                              value={sale.order_status}
+                              onValueChange={(status) => onOrderStatusChange(sale, status)}
+                              disabled={updatingOrderIds.includes(sale.id)}
+                            >
+                              <SelectTrigger
+                                className="min-w-[140px] bg-white"
+                                aria-label={`Order status for ${sale.order_code || sale.id}`}
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="Pending">Pending</SelectItem>
+                                <SelectItem value="Confirmed">Confirmed</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          ) : (
+                            <div className="flex items-center">
+                              {sale.order_status}
+                            </div>
+                          )
                         ) : (
                           getValueByColumnId(sale, column.id)
                         )}
