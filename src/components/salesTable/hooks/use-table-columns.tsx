@@ -113,7 +113,7 @@ export function useTableColumns() {
       id: "edit",
       label: "Edit",
       visible: true,
-      width: 100,
+      width: 210,
     },
   ]);
 

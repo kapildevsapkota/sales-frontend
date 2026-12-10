@@ -574,6 +574,37 @@ export default function SalesTable({
     }
   };
 
+  // Handle bill_no update for a sale
+  const handleBillNoChange = async (saleId: string, billNo: string) => {
+    const trimmedBillNo = billNo.trim();
+    const response = await api.patch(`/api/sales/orders/${saleId}/`, {
+      bill_no: trimmedBillNo || null,
+    });
+    const updatedBillNo =
+      response.data?.bill_no !== undefined
+        ? response.data.bill_no
+        : trimmedBillNo || null;
+
+    setDisplayData((prevData) =>
+      prevData.map((sale) =>
+        sale.id.toString() === saleId
+          ? { ...sale, bill_no: updatedBillNo }
+          : sale,
+      ),
+    );
+    setSales((prevSales) => {
+      if (!prevSales) return prevSales;
+      return {
+        ...prevSales,
+        results: prevSales.results.map((sale) =>
+          sale.id.toString() === saleId
+            ? { ...sale, bill_no: updatedBillNo }
+            : sale,
+        ),
+      };
+    });
+  };
+
   // Handle location update for a sale
   const handleLocationUpdate = (
     saleId: number,
@@ -911,6 +942,7 @@ export default function SalesTable({
           handleStatusChange={handleStatusChange}
           handleLogisticsChange={handleLogisticsChange}
           handleEdit={handleEdit}
+          handleBillNoChange={handleBillNoChange}
           setSelectedPaymentImage={setSelectedPaymentImage}
           setShowPaymentImageModal={setShowPaymentImageModal}
           onLocationUpdate={handleLocationUpdate}

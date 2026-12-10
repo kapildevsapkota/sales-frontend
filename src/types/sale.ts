@@ -51,6 +51,7 @@ export interface SaleItem {
   delivery_type: string;
   country_code: string;
   franchise?: string | null;
+  bill_no?: string | null;
 }
 
 interface OrderProduct {

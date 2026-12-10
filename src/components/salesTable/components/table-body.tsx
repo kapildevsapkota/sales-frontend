@@ -1,9 +1,10 @@
 "use client";
-import { Eye } from "lucide-react";
+import { Eye, Pencil, Receipt } from "lucide-react";
 import type React from "react";
-import { JSX, useState } from "react";
+import { JSX, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -41,6 +42,7 @@ interface TableBodyProps {
   handleStatusChange: (saleId: string, newStatus: string) => void;
   handleLogisticsChange: (saleId: string, logisticsId: string) => void;
   handleEdit: (sale: SaleItem) => void;
+  handleBillNoChange?: (saleId: string, billNo: string) => Promise<void>;
   setSelectedPaymentImage: (url: string) => void;
   setShowPaymentImageModal: (show: boolean) => void;
   onLocationUpdate?: (
@@ -94,6 +96,7 @@ export function TableBody({
   handleStatusChange,
   handleLogisticsChange,
   handleEdit,
+  handleBillNoChange,
   setSelectedPaymentImage,
   setShowPaymentImageModal,
   onLocationUpdate,
@@ -110,6 +113,10 @@ export function TableBody({
     reason: "",
     isSubmitting: false,
   });
+
+  const [selectedBillNoSale, setSelectedBillNoSale] = useState<SaleItem | null>(
+    null,
+  );
 
   const handleOrderStatusChange = (sale: SaleItem, newStatus: string) => {
     if (newStatus === "Cancelled" && isDarazLogistics(sale)) {
@@ -551,29 +558,48 @@ export function TableBody({
                           {getValueByColumnId(sale, column.id)}
                         </div>
                       ) : column.id === "edit" ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleEdit(sale)}
-                          className="flex items-center gap-1"
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            className="mr-1"
+                        <div className="flex items-center justify-between gap-1.5">
+                          {handleBillNoChange && (
+                            <Button
+                              variant={sale.bill_no ? "secondary" : "outline"}
+                              size="sm"
+                              onClick={() => setSelectedBillNoSale(sale)}
+                              title={
+                                sale.bill_no
+                                  ? `Bill No: ${sale.bill_no} (click to edit)`
+                                  : "Add Bill No"
+                              }
+                              className={
+                                sale.bill_no
+                                  ? "h-8 px-2.5 flex items-center gap-1.5 text-xs bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100"
+                                  : "h-8 px-2.5 flex items-center gap-1 text-xs text-gray-700 hover:bg-gray-100"
+                              }
+                            >
+                              <Receipt className="h-3.5 w-3.5 shrink-0" />
+                              {sale.bill_no ? (
+                                <span className="flex items-center gap-1 min-w-0">
+                                  <span className="text-[10px] font-medium text-blue-500">
+                                    Bill No:
+                                  </span>
+                                  <span className="max-w-[90px] truncate font-semibold text-blue-700">
+                                    {sale.bill_no}
+                                  </span>
+                                </span>
+                              ) : (
+                                <span>Bill No</span>
+                              )}
+                            </Button>
+                          )}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleEdit(sale)}
+                            className="ml-auto h-8 px-2.5 flex items-center gap-1 text-xs"
                           >
-                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                          </svg>
-                          Edit
-                        </Button>
+                            <Pencil className="h-3.5 w-3.5" />
+                            Edit
+                          </Button>
+                        </div>
                       ) : column.id === "product_sold" ? (
                         <div className="whitespace-normal break-words">
                           {sale.order_products.map((item, idx) => (
@@ -658,6 +684,109 @@ export function TableBody({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <BillNoDialog
+        sale={selectedBillNoSale}
+        onClose={() => setSelectedBillNoSale(null)}
+        onSave={handleBillNoChange}
+      />
     </>
+  );
+}
+
+interface BillNoDialogProps {
+  sale: SaleItem | null;
+  onClose: () => void;
+  onSave?: (saleId: string, billNo: string) => Promise<void>;
+}
+
+function BillNoDialog({ sale, onClose, onSave }: BillNoDialogProps) {
+  const [billNo, setBillNo] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (sale) {
+      setBillNo(sale.bill_no || "");
+    }
+  }, [sale]);
+
+  const handleClose = () => {
+    if (isSubmitting) return;
+    onClose();
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sale || !onSave) return;
+
+    setIsSubmitting(true);
+    try {
+      await onSave(String(sale.id), billNo);
+      toast.success(
+        billNo.trim()
+          ? "Bill number updated successfully."
+          : "Bill number cleared.",
+      );
+      onClose();
+    } catch (error: any) {
+      console.error("Error updating bill number:", error);
+      const errMsg =
+        error?.response?.data?.bill_no?.[0] ||
+        error?.response?.data?.detail ||
+        error?.response?.data?.message ||
+        "Failed to update bill number.";
+      toast.error(errMsg);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={Boolean(sale)}
+      onOpenChange={(open) => {
+        if (!open) handleClose();
+      }}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Receipt className="h-5 w-5 text-blue-600" />
+            {sale?.bill_no ? "Update Bill No" : "Enter Bill No"}
+          </DialogTitle>
+          <DialogDescription>
+            {sale
+              ? `Order #${sale.order_code || sale.id} — ${sale.full_name}`
+              : "Enter the bill number for this order."}
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="order-bill-no">Bill Number</Label>
+            <Input
+              id="order-bill-no"
+              placeholder="e.g. INV-1024"
+              value={billNo}
+              onChange={(e) => setBillNo(e.target.value)}
+              disabled={isSubmitting}
+              autoFocus
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleClose}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Saving..." : "Save Bill No"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
