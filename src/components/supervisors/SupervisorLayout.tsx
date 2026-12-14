@@ -134,7 +134,7 @@ export function SupervisorLayout({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+      <main className={`mx-auto w-full flex-1 px-3 py-6 sm:px-6 ${supervisorRole === Role.OrderSupervisor ? "max-w-none" : "max-w-7xl"}`}>
         {children}
       </main>
     </div>

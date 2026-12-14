@@ -54,6 +54,7 @@ interface FranchiseOrdersTableHeaderProps {
   onExportSelected?: () => void;
   isExporting?: boolean;
   onOpenExportModal?: () => void;
+  searchOnly?: boolean;
 }
 
 export function FranchiseOrdersTableHeader({
@@ -87,12 +88,13 @@ export function FranchiseOrdersTableHeader({
   onExportSelected,
   isExporting = false,
   onOpenExportModal,
+  searchOnly = false,
 }: FranchiseOrdersTableHeaderProps) {
   return (
     <div className="flex flex-col gap-3 w-full">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
-          <DropdownMenu>
+          {!searchOnly && <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="h-8">
                 Columns <ChevronDown className="ml-1 h-4 w-4" />
@@ -134,14 +136,14 @@ export function FranchiseOrdersTableHeader({
                 </Button>
               </div>
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu>}
           <span className="text-sm font-medium text-muted-foreground">
             {salesCount.toLocaleString()} orders
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          {onOpenExportModal && (
+          {!searchOnly && onOpenExportModal && (
             <Button
               variant="outline"
               size="sm"
@@ -153,7 +155,7 @@ export function FranchiseOrdersTableHeader({
             </Button>
           )}
 
-          {showExportPickAndDrop && (
+          {!searchOnly && showExportPickAndDrop && (
             <Button
               variant="default"
               size="sm"
@@ -201,7 +203,7 @@ export function FranchiseOrdersTableHeader({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        {!searchOnly && <div className="flex flex-wrap items-center gap-2">
           <Select value={paymentMethod} onValueChange={setPaymentMethod}>
             <SelectTrigger className="w-[150px] h-8">
               <SelectValue placeholder="Payment" />
@@ -282,7 +284,7 @@ export function FranchiseOrdersTableHeader({
           <Button variant="outline" size="sm" onClick={onClearFilters}>
             Clear
           </Button>
-        </div>
+        </div>}
       </div>
     </div>
   );

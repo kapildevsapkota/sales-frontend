@@ -404,7 +404,7 @@ const ActivityLog = ({
                       ) : log.action === "order_created" ? (
                         <>
                           {log.old_quantity !== undefined &&
-                          log.new_quantity !== undefined ? (
+                            log.new_quantity !== undefined ? (
                             <>
                               {" "}
                               (changed from {log.old_quantity} to{" "}
@@ -417,7 +417,7 @@ const ActivityLog = ({
                       ) : log.action === "order_cancelled" ? (
                         <>
                           {log.old_quantity !== undefined &&
-                          log.new_quantity !== undefined ? (
+                            log.new_quantity !== undefined ? (
                             <>
                               {" "}
                               (changed from {log.old_quantity} to{" "}

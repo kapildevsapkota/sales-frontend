@@ -28,6 +28,8 @@ interface FranchiseOrdersTableProps {
   selectableRows?: boolean;
   showExportPickAndDrop?: boolean;
   canChangeStatus?: boolean;
+  searchOnly?: boolean;
+  initialSearch?: string;
 }
 
 const formatApiDate = (date: Date) => {
@@ -70,6 +72,8 @@ export default function FranchiseOrdersTable({
   selectableRows = false,
   showExportPickAndDrop = false,
   canChangeStatus,
+  searchOnly = false,
+  initialSearch = "",
 }: FranchiseOrdersTableProps) {
   const { user } = useAuth();
   const isSuperAdmin = user?.role === Role.SuperAdmin;
@@ -81,8 +85,8 @@ export default function FranchiseOrdersTable({
   const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(20);
-  const [filterTerm, setFilterTerm] = useState("");
-  const [searchInput, setSearchInput] = useState("");
+  const [filterTerm, setFilterTerm] = useState(initialSearch);
+  const [searchInput, setSearchInput] = useState(initialSearch);
   const [paymentMethod, setPaymentMethod] = useState("all");
   const [orderStatus, setOrderStatus] = useState("all");
   const [deliveryType, setDeliveryType] = useState("all");
@@ -532,25 +536,35 @@ export default function FranchiseOrdersTable({
       searchTimeout.current = setTimeout(() => {
         const trimmed = value.trim();
         setFilterTerm(trimmed);
-        fetchOrders(1, trimmed);
+        setCurrentPage(1);
+        if (!searchOnly) fetchOrders(1, trimmed);
       }, 350);
     },
-    [fetchOrders]
+    [fetchOrders, searchOnly]
   );
 
   const handleSearchSubmit = useCallback(() => {
     clearTimeout(searchTimeout.current);
     const trimmed = searchInput.trim();
     setFilterTerm(trimmed);
-    fetchOrders(1, trimmed);
-  }, [searchInput, fetchOrders]);
+    setCurrentPage(1);
+    if (!searchOnly) fetchOrders(1, trimmed);
+  }, [searchInput, fetchOrders, searchOnly]);
 
   const handleClearSearch = useCallback(() => {
     clearTimeout(searchTimeout.current);
     setSearchInput("");
     setFilterTerm("");
+    setCurrentPage(1);
+    if (searchOnly) {
+      setSales(null);
+      setDisplayData([]);
+      setCurrentPage(1);
+      setIsLoading(false);
+      return;
+    }
     fetchOrders(1, "");
-  }, [fetchOrders]);
+  }, [fetchOrders, searchOnly]);
 
   const handleClearFilters = useCallback(() => {
     clearTimeout(searchTimeout.current);
@@ -571,8 +585,14 @@ export default function FranchiseOrdersTable({
   }, [sales]);
 
   useEffect(() => {
+    if (searchOnly && !filterTerm.trim()) {
+      setSales(null);
+      setDisplayData([]);
+      setIsLoading(false);
+      return;
+    }
     fetchOrders(currentPage);
-  }, [fetchOrders, currentPage]);
+  }, [fetchOrders, currentPage, filterTerm, searchOnly]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -617,6 +637,7 @@ export default function FranchiseOrdersTable({
         onExportSelected={() => handleExportSelectedOrders("xlsx")}
         isExporting={isExporting}
         onOpenExportModal={isSuperAdmin ? handleOpenExportModal : undefined}
+        searchOnly={searchOnly}
       />
 
       {showExportModal && (

@@ -234,13 +234,12 @@ const StockManagement = () => {
                               Status:{" "}
                             </span>
                             <span
-                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                item.quantity > 50
-                                  ? "bg-green-100 text-green-800"
-                                  : item.quantity > 20
-                                    ? "bg-yellow-100 text-yellow-800"
-                                    : "bg-red-100 text-red-800"
-                              }`}
+                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${item.quantity > 50
+                                ? "bg-green-100 text-green-800"
+                                : item.quantity > 20
+                                  ? "bg-yellow-100 text-yellow-800"
+                                  : "bg-red-100 text-red-800"
+                                }`}
                             >
                               {item.quantity > 50
                                 ? "Optimal"
@@ -290,13 +289,12 @@ const StockManagement = () => {
                           </div>
                           <div className="col-span-2 text-center">
                             <span
-                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                item.quantity > 50
-                                  ? "bg-green-100 text-green-800"
-                                  : item.quantity > 20
-                                    ? "bg-yellow-100 text-yellow-800"
-                                    : "bg-red-100 text-red-800"
-                              }`}
+                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${item.quantity > 50
+                                ? "bg-green-100 text-green-800"
+                                : item.quantity > 20
+                                  ? "bg-yellow-100 text-yellow-800"
+                                  : "bg-red-100 text-red-800"
+                                }`}
                             >
                               {item.quantity > 50
                                 ? "Optimal"
