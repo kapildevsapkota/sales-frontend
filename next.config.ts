@@ -7,6 +7,7 @@ const withSerwist = withSerwistInit({
 });
 
 const nextConfig: NextConfig = {
+    allowedDevOrigins: ['192.168.1.65'],
   images: {
     remotePatterns: [
       {
