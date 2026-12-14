@@ -175,6 +175,7 @@ export const CustomerTreatmentForm: React.FC<Props> = ({ initialData, onSuccess,
             <SelectItem value="bottle_member">Bottle Member</SelectItem>
             <SelectItem value="home_oil">Home Oil</SelectItem>
             <SelectItem value="one_time_service">One Time Service</SelectItem>
+            <SelectItem value="bottle_by_service">Bottle By Service</SelectItem>
             <SelectItem value="free_service">Free Service</SelectItem>
           </SelectContent>
         </Select>

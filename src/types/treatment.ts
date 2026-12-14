@@ -3,6 +3,7 @@ export type TreatmentType =
   | 'bottle_member'
   | 'home_oil'
   | 'one_time_service'
+  | 'bottle_by_service'
   | 'free_service';
 
 export type PackageChoice = 'one_month' | 'two_month' | 'three_month';

@@ -259,6 +259,9 @@ export default function TreatmentStaffManager({
                     <SelectItem value="one_time_service">
                       One Time Service
                     </SelectItem>
+                    <SelectItem value="bottle_by_service">
+                      Bottle By Service
+                    </SelectItem>
                     <SelectItem value="free_service">Free Service</SelectItem>
                   </SelectContent>
                 </Select>
