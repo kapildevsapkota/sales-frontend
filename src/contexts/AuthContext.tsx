@@ -21,6 +21,8 @@ export enum Role {
   TreatmentStaff = "Treatment Staff",
   Logistic = "Logistic",
   Packaging = "Packaging",
+  InventorySupervisor = "InventorySupervisor",
+  OrderSupervisor = "OrderSupervisor",
 }
 
 export const roleMap = {
@@ -33,6 +35,8 @@ export const roleMap = {
   [Role.TreatmentStaff]: "TreatmentStaff",
   [Role.Logistic]: "Logistic",
   [Role.Packaging]: "Packaging",
+  [Role.InventorySupervisor]: "InventorySupervisor",
+  [Role.OrderSupervisor]: "OrderSupervisor",
 };
 
 interface User {

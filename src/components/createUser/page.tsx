@@ -63,6 +63,8 @@ const formSchema = z.object({
       "SalesPerson",
       "Packaging",
       "Treatment Staff",
+      "InventorySupervisor",
+      "OrderSupervisor",
     ],
     {
       required_error: "Role is required",
@@ -326,6 +328,8 @@ export default function CreateAccountForm({
           Role.SalesPerson,
           Role.Packaging,
           Role.TreatmentStaff,
+          Role.InventorySupervisor,
+          Role.OrderSupervisor,
         ];
         break;
       case Role.Franchise:

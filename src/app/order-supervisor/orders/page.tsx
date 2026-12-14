@@ -1,0 +1,13 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { api } from "@/lib/api";
+
+type Order = { id: number; order_code: string; full_name: string; phone_number: string; payment_method: string; order_status: string; city?: string; order_products?: { id: number; product: { id: number; name: string }; quantity: number }[] };
+type Response = { count: number; next: string | null; previous: string | null; results: Order[] };
+export default function OrdersSearchPage() {
+  const params = useSearchParams(); const search = params.get("search") || "";
+  const [data, setData] = useState<Response | null>(null); const [error, setError] = useState(""); const [page, setPage] = useState(1);
+  useEffect(() => { if (!search.trim()) { setData(null); return; } let active = true; setError(""); api.get<Response>("/api/sales/orders/search/", { params: { ...Object.fromEntries(params.entries()), search, page, page_size: 20 } }).then(r => { if (active) setData(r.data); }).catch(e => { if (active) setError(e?.response?.data?.detail || "Could not search orders."); }); return () => { active = false; }; }, [search, page, params]);
+  return <section><h1 className="mb-4 text-2xl font-bold">Network order search</h1><form className="mb-5 flex max-w-xl gap-2" action="/order-supervisor/orders"><input name="search" defaultValue={search} required placeholder="Search orders" className="flex-1 rounded-md border px-3 py-2"/><button className="rounded-md bg-indigo-700 px-4 py-2 text-white">Search</button></form>{error && <p role="alert" className="mb-4 text-red-700">{error}</p>}{data && <><p className="mb-3 text-sm text-slate-600">{data.count} matching orders</p><div className="space-y-3">{data.results.map(order => <article key={order.id} className="rounded-lg border bg-white p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{order.order_code}</strong><span>{order.order_status}</span></div><p className="mt-2">{order.full_name} · {order.phone_number}{order.city ? ` · ${order.city}` : ""}</p><p className="text-sm text-slate-500">{order.payment_method}</p><ul className="mt-2 list-inside list-disc text-sm">{order.order_products?.map(line => <li key={line.id}>{line.product.name} × {line.quantity}</li>)}</ul></article>)}</div><div className="mt-5 flex items-center gap-3"><button disabled={!data.previous} onClick={() => setPage(p => Math.max(1, p - 1))} className="rounded border px-3 py-1 disabled:opacity-40">Previous</button><span>Page {page}</span><button disabled={!data.next} onClick={() => setPage(p => p + 1)} className="rounded border px-3 py-1 disabled:opacity-40">Next</button></div></>}</section>;
+}

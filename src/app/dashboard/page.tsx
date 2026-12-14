@@ -17,6 +17,10 @@ export default function DashboardPage() {
           router.push("/sales/dashboard");
         } else if (user.role === Role.SuperAdmin) {
           router.push("/super-admin");
+        } else if (user.role === Role.InventorySupervisor) {
+          router.push("/inventory-supervisor");
+        } else if (user.role === Role.OrderSupervisor) {
+          router.push("/order-supervisor");
         } else if (user.role === Role.Distributor) {
           router.push("/admin");
         } else if (user.role === Role.Franchise) {

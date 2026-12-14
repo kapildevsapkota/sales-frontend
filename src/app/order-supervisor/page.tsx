@@ -1,0 +1,4 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+export default function OrderSupervisorHome() { const [search, setSearch] = useState(""); const router = useRouter(); return <section className="rounded-xl border bg-white p-8"><h1 className="text-2xl font-bold">Search network orders</h1><p className="mt-2 text-slate-600">Search orders across all factories, distributors, and franchises.</p><form className="mt-6 flex max-w-2xl gap-2" onSubmit={e => { e.preventDefault(); if (search.trim()) router.push(`/order-supervisor/orders?search=${encodeURIComponent(search.trim())}`); }}><input aria-label="Search orders" required value={search} onChange={e => setSearch(e.target.value)} placeholder="Phone, customer, order code, address, city, bill number" className="min-w-0 flex-1 rounded-md border px-3 py-2"/><button className="rounded-md bg-indigo-700 px-5 py-2 text-white">Search</button></form></section>; }
