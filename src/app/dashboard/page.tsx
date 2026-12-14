@@ -12,27 +12,21 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!isLoading && user) {
-      const timer = setTimeout(() => {
-        if (user.role === Role.SalesPerson) {
-          router.push("/sales/dashboard");
-        } else if (user.role === Role.SuperAdmin) {
-          router.push("/super-admin");
-        } else if (user.role === Role.InventorySupervisor) {
-          router.push("/inventory-supervisor");
-        } else if (user.role === Role.OrderSupervisor) {
-          router.push("/order-supervisor");
-        } else if (user.role === Role.Distributor) {
-          router.push("/admin");
-        } else if (user.role === Role.Franchise) {
-          router.push("/admin");
-        } else if (user.role === Role.Packaging) {
-          router.push("/packaging/dashboard");
-        } else if (user.role === Role.TreatmentStaff) {
-          router.push("/treatment-staff/dashboard");
-        }
-      }, 3000);
-
-      return () => clearTimeout(timer);
+      if (user.role === Role.SalesPerson) {
+        router.replace("/sales/dashboard");
+      } else if (user.role === Role.SuperAdmin) {
+        router.replace("/super-admin");
+      } else if (user.role === Role.InventorySupervisor) {
+        router.replace("/inventory-supervisor");
+      } else if (user.role === Role.OrderSupervisor) {
+        router.replace("/order-supervisor");
+      } else if (user.role === Role.Distributor || user.role === Role.Franchise) {
+        router.replace("/admin");
+      } else if (user.role === Role.Packaging) {
+        router.replace("/packaging/dashboard");
+      } else if (user.role === Role.TreatmentStaff) {
+        router.replace("/treatment-staff/dashboard");
+      }
     }
   }, [isLoading, user, router]);
 

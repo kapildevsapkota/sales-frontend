@@ -35,8 +35,10 @@ export function DashboardStatsPanels({ id }: { id?: string }) {
     fetchStatistics();
   }, []);
 
-  const formatCurrency = (value: number) => `Rs. ${value.toLocaleString()}`;
-  const formatNumber = (value: number) => value.toLocaleString();
+  const formatCurrency = (value?: number | null) =>
+    value != null ? `Rs. ${value.toLocaleString()}` : "--";
+  const formatNumber = (value?: number | null) =>
+    value != null ? value.toLocaleString() : "--";
 
   return (
     <div className="space-y-6">
