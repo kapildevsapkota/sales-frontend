@@ -30,6 +30,9 @@ export interface TreatmentFilterParams {
   page_size?: number;
 }
 
+const isFileUpload = (value: unknown): value is File =>
+  typeof File !== "undefined" && value instanceof File;
+
 export const getCustomerTreatments = async (
   filters?: TreatmentFilterParams,
 ): Promise<PaginatedResponse<CustomerTreatment>> => {
@@ -53,18 +56,16 @@ export const getCustomerTreatmentById = async (id: number): Promise<CustomerTrea
 export const createCustomerTreatment = async (
   payload: CreateCustomerPayload,
 ): Promise<CustomerTreatment> => {
-  if (!payload.image) {
-    const { data } = await api.post<CustomerTreatment>("/api/treatment/customers/", payload);
-    return data;
-  }
   const formData = new FormData();
   const { packages, image, ...customerFields } = payload;
   Object.entries(customerFields).forEach(([key, value]) => {
     if (value !== undefined && value !== "") formData.append(key, String(value));
   });
   formData.append("packages_data", JSON.stringify(packages));
-  formData.append("image", image);
-  const { data } = await api.post<CustomerTreatment>("/api/treatment/customers/", formData);
+  if (isFileUpload(image)) formData.append("image", image);
+  const { data } = await api.post<CustomerTreatment>("/api/treatment/customers/", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
   return data;
 };
 
@@ -78,8 +79,10 @@ export const updateCustomerTreatment = async (
     if (value !== undefined && value !== "") formData.append(key, String(value));
   });
   if (packages) formData.append("packages_data", JSON.stringify(packages));
-  if (image) formData.append("image", image);
-  const { data } = await api.patch<CustomerTreatment>(`/api/treatment/customers/${id}/`, formData);
+  if (isFileUpload(image)) formData.append("image", image);
+  const { data } = await api.patch<CustomerTreatment>(`/api/treatment/customers/${id}/`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
   return data;
 };
 
@@ -107,7 +110,9 @@ export const uploadDayProgressImage = async (
   formData.append("treatment_package", packageId.toString());
   formData.append("day_number", dayNumber.toString());
   formData.append("image", imageFile);
-  const { data } = await api.post<TreatmentImage>("/api/treatment/images/", formData);
+  const { data } = await api.post<TreatmentImage>("/api/treatment/images/", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
   return data;
 };
 
@@ -122,7 +127,9 @@ export const recordPayment = async (payload: RecordPaymentPayload): Promise<Paym
   formData.append("amount", payload.amount.toString());
   formData.append("payment_method", payload.payment_method);
   if (payload.remarks) formData.append("remarks", payload.remarks);
-  if (payload.payment_screenshot) formData.append("payment_screenshot", payload.payment_screenshot);
-  const { data } = await api.post<PaymentRecord>("/api/treatment/payments/", formData);
+  if (isFileUpload(payload.payment_screenshot)) formData.append("payment_screenshot", payload.payment_screenshot);
+  const { data } = await api.post<PaymentRecord>("/api/treatment/payments/", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
   return data;
 };
