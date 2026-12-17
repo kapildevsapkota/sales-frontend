@@ -21,6 +21,7 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  Image as ImageIcon,
 } from "lucide-react";
 
 interface Props {
@@ -31,6 +32,10 @@ interface Props {
 
 export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefresh }) => {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [previewReceipt, setPreviewReceipt] = useState<{
+    url: string;
+    title: string;
+  } | null>(null);
 
   // Status Badge styling helper
   const getStatusBadge = (status: CustomerTreatment["payment_status"]) => {
@@ -180,31 +185,54 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
               </div>
             ) : (
               <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                {customer.payment_screenshot && (
-                  <div className="p-2.5 rounded-lg border bg-slate-50 text-xs flex items-center justify-between gap-2">
-                    <span className="font-medium text-gray-700">
-                      Initial Payment Receipt
-                    </span>
-                    <a
-                      href={customer.payment_screenshot}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-teal-600 hover:underline font-medium shrink-0"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" /> View Receipt Image
-                    </a>
-                  </div>
-                )}
+                {customer.payment_screenshot &&
+                  !customer.payment_history?.some(
+                    (pmt) => pmt.payment_screenshot === customer.payment_screenshot,
+                  ) && (
+                    <div className="p-2.5 rounded-lg border bg-slate-50 text-xs flex items-center justify-between gap-2">
+                      <span className="font-medium text-gray-700">
+                        Initial Payment Receipt
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewReceipt({
+                            url: customer.payment_screenshot!,
+                            title: "Initial Payment Receipt",
+                          })
+                        }
+                        className="inline-flex items-center gap-1 text-teal-600 hover:text-teal-700 hover:underline font-medium shrink-0 cursor-pointer"
+                      >
+                        <ImageIcon className="w-3.5 h-3.5" /> View Receipt
+                      </button>
+                    </div>
+                  )}
                 {customer.payment_history?.map((pmt) => (
                   <div
                     key={pmt.id}
                     className="p-2.5 rounded-lg border bg-slate-50 text-xs space-y-1"
                   >
-                    <div className="flex justify-between font-semibold text-gray-800">
+                    <div className="flex justify-between items-center font-semibold text-gray-800">
                       <span>Rs. {parseFloat(pmt.amount).toLocaleString()}</span>
-                      <span className="capitalize text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded border border-teal-200">
-                        {pmt.payment_method_display || pmt.payment_method}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {pmt.payment_screenshot && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewReceipt({
+                                url: pmt.payment_screenshot!,
+                                title: `Payment Receipt — Rs. ${parseFloat(pmt.amount).toLocaleString()}`,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 text-teal-700 bg-teal-50 hover:bg-teal-100 px-1.5 py-0.5 rounded border border-teal-200 font-medium transition-colors cursor-pointer"
+                          >
+                            <ImageIcon className="w-3 h-3" /> Receipt
+                          </button>
+                        )}
+                        <span className="capitalize text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded border border-teal-200">
+                          {pmt.payment_method_display || pmt.payment_method}
+                        </span>
+                      </div>
                     </div>
                     {pmt.remarks && <p className="text-gray-500">{pmt.remarks}</p>}
                     <div className="flex justify-between text-[10px] text-gray-400 pt-1">
@@ -236,6 +264,54 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
             }}
             onCancel={() => setIsPaymentModalOpen(false)}
           />
+        </DialogContent>
+      </Dialog>
+
+      {/* Receipt Image Preview Dialog */}
+      <Dialog
+        open={Boolean(previewReceipt)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewReceipt(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <ImageIcon className="h-4 w-4 text-teal-600" />
+              {previewReceipt?.title || "Payment Receipt"}
+            </DialogTitle>
+          </DialogHeader>
+          {previewReceipt && (
+            <div className="space-y-3">
+              <div className="rounded-lg border bg-slate-50 p-2 flex items-center justify-center overflow-hidden">
+                <img
+                  src={previewReceipt.url}
+                  alt={previewReceipt.title}
+                  className="max-h-[70vh] w-auto object-contain rounded"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" size="sm" asChild>
+                  <a
+                    href={previewReceipt.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="gap-1.5"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Open Original
+                  </a>
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setPreviewReceipt(null)}
+                >
+                  Close
+                </Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
