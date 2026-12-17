@@ -5,6 +5,7 @@ import { CustomerTreatment, TreatmentPackage, TreatmentType, PackageChoice, Paym
 import { createTreatmentPackage } from "@/api/treatment";
 import { PeriodicImageUploader } from "./PeriodicImageUploader";
 import { PaymentRecordForm } from "./PaymentRecordForm";
+import { CustomerTreatmentForm } from "./CustomerTreatmentForm";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, PlusCircle, User, Phone, MapPin, CreditCard, Loader2 } from "lucide-react";
+import { ArrowLeft, PlusCircle, User, Phone, MapPin, CreditCard, Loader2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 interface Props { customer: CustomerTreatment; onBack: () => void; onRefresh: () => void; }
@@ -28,6 +29,7 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
   const packages = customer.packages || [];
   const [selectedPackageId, setSelectedPackageId] = useState<number | null>(packages[0]?.id ?? null);
   const activePackage = packages.find((pkg) => pkg.id === selectedPackageId) || packages[0];
+  const [isCustomerEditOpen, setIsCustomerEditOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isPackageModalOpen, setIsPackageModalOpen] = useState(false);
   const [isSavingPackage, setIsSavingPackage] = useState(false);
@@ -70,8 +72,8 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
     </div>
 
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-      <Card className="lg:col-span-1"><CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-sm uppercase tracking-wide text-gray-500"><User className="h-4 w-4 text-teal-600" /> Customer details</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
-        {customer.image && <img src={customer.image} alt={`${customer.name} profile`} className="h-20 w-20 rounded-lg border object-cover" />}
+      <Card className="lg:col-span-1"><CardHeader className="flex flex-row items-center justify-between gap-2 pb-3"><CardTitle className="flex items-center gap-2 text-sm uppercase tracking-wide text-gray-500"><User className="h-4 w-4 text-teal-600" /> Customer details</CardTitle><Button type="button" variant="outline" size="sm" onClick={() => setIsCustomerEditOpen(true)} className="h-8 gap-1.5"><Pencil className="h-3.5 w-3.5" /> Edit</Button></CardHeader><CardContent className="space-y-3 text-sm">
+        {customer.image && <a href={customer.image} target="_blank" rel="noopener noreferrer" aria-label={`Open ${customer.name}'s photo in a new tab`} className="inline-flex overflow-hidden rounded-lg border transition hover:ring-2 hover:ring-teal-500"><img src={customer.image} alt={`${customer.name} profile — open full image in new tab`} className="h-20 w-20 object-cover" /></a>}
         <div className="flex items-center gap-2"><Phone className="h-4 w-4 text-gray-400" />{customer.phone_number}</div>{customer.address && <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-gray-400" />{customer.address}</div>}
         <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-t pt-3 text-xs"><span className="text-gray-500">Age / gender</span><span>{customer.age || "—"} / {customer.gender || "—"}</span><span className="text-gray-500">Hair condition</span><span>{customer.hair_condition || "—"}</span><span className="text-gray-500">Medical condition</span><span>{customer.medical_condition || "—"}</span><span className="text-gray-500">Alopecia case</span><span>{customer.alopecia_case || "—"}</span><span className="text-gray-500">Franchise</span><span>{customer.franchise_details?.name || "—"}</span><span className="text-gray-500">Serviced by</span><span>{customer.service_by_details?.full_name || "—"}</span></div>
       </CardContent></Card>
@@ -90,6 +92,8 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
     </>}
 
     <Dialog open={isPaymentModalOpen} onOpenChange={setIsPaymentModalOpen}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Record payment · {activePackage?.package_display || "Package"}</DialogTitle></DialogHeader>{activePackage && <PaymentRecordForm customer={customer} treatmentPackage={activePackage} onSuccess={() => { setIsPaymentModalOpen(false); onRefresh(); }} onCancel={() => setIsPaymentModalOpen(false)} />}</DialogContent></Dialog>
+
+    <Dialog open={isCustomerEditOpen} onOpenChange={setIsCustomerEditOpen}><DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"><DialogHeader className="shrink-0 border-b px-6 py-4"><DialogTitle>Edit customer details</DialogTitle></DialogHeader><CustomerTreatmentForm initialData={customer} onSuccess={() => { setIsCustomerEditOpen(false); onRefresh(); }} onCancel={() => setIsCustomerEditOpen(false)} /></DialogContent></Dialog>
 
     <Dialog open={isPackageModalOpen} onOpenChange={setIsPackageModalOpen}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>Add package for {customer.name}</DialogTitle></DialogHeader><div className="space-y-4">
       <div className="space-y-1.5"><Label>Treatment type</Label><Select value={newType} onValueChange={(v: TreatmentType) => setNewType(v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="package_member">Package Member</SelectItem><SelectItem value="bottle_member">Bottle Member</SelectItem><SelectItem value="home_oil">Home Oil</SelectItem><SelectItem value="one_time_service">One Time Service</SelectItem><SelectItem value="free_service">Free Service</SelectItem><SelectItem value="bottle_by_service">Bottle By Service</SelectItem></SelectContent></Select></div>

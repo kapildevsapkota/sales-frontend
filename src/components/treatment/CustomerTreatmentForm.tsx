@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { CreateCustomerPayload, CreatePackagePayload, PackageChoice, PaymentMethod, TreatmentType } from "@/types/treatment";
 import { createCustomerTreatment, updateCustomerTreatment } from "@/api/treatment";
@@ -39,15 +39,46 @@ const hairConditionOptions = ["Dandruff", "Hair Fall / Hair Thinning", "Itchy Sc
 const medicalConditionOptions = ["High Blood Pressure", "Diabetes", "Migraines", "Epilepsy", "Recent Surgery", "Heart-related Conditions", "Pregnant / Breastfeeding", "Other"];
 const alopeciaCaseOptions = ["Alopecia Areata", "Alopecia Totalis", "Alopecia Universalis"];
 const parseSelectedOptions = (value?: string | null) => value ? value.split(",").map((item) => item.trim()).filter(Boolean) : [];
+const parseConditionSelections = (value: string | null | undefined, options: string[], otherOption: string) => {
+  const entries = parseSelectedOptions(value);
+  return entries.filter((item) => options.includes(item) && item !== otherOption)
+    .concat(entries.some((item) => item === otherOption || item.startsWith(`${otherOption}:`)) ? [otherOption] : []);
+};
+const parseOtherText = (value: string | null | undefined, options: string[], otherOption: string) => {
+  const entries = parseSelectedOptions(value);
+  const markerIndex = entries.findIndex((item) => item === otherOption || item.startsWith(`${otherOption}:`));
+  if (markerIndex < 0) return "";
+  const firstValue = entries[markerIndex].slice(otherOption.length).replace(/^:\s*/, "").trim();
+  const additionalValues: string[] = [];
+  for (const item of entries.slice(markerIndex + 1)) {
+    if (options.includes(item)) break;
+    additionalValues.push(item);
+  }
+  return [firstValue, ...additionalValues].filter(Boolean).join(", ");
+};
+const serializeOptions = (selected: string[], otherOption: string, otherText: string) => {
+  const values = selected.filter((item) => item !== otherOption);
+  if (selected.includes(otherOption)) {
+    const customValues = otherText.split(",").map((item) => item.trim()).filter(Boolean);
+    values.push(customValues.length ? `${otherOption}: ${customValues.join(", ")}` : otherOption);
+  }
+  return values.join(", ") || undefined;
+};
 
 export const CustomerTreatmentForm: React.FC<Props> = ({ initialData, onSuccess, onCancel }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [profileImage, setProfileImage] = useState<File | undefined>();
   const [profilePreview, setProfilePreview] = useState<string | null>(initialData?.image || null);
   const [isPhotoOpen, setIsPhotoOpen] = useState(false);
-  const [selectedHairConditions, setSelectedHairConditions] = useState<string[]>(() => parseSelectedOptions(initialData?.hair_condition));
-  const [selectedMedicalConditions, setSelectedMedicalConditions] = useState<string[]>(() => parseSelectedOptions(initialData?.medical_condition));
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [isCameraStarting, setIsCameraStarting] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const cameraVideoRef = useRef<HTMLVideoElement>(null);
+  const [selectedHairConditions, setSelectedHairConditions] = useState<string[]>(() => parseConditionSelections(initialData?.hair_condition, hairConditionOptions, "Others"));
+  const [selectedMedicalConditions, setSelectedMedicalConditions] = useState<string[]>(() => parseConditionSelections(initialData?.medical_condition, medicalConditionOptions, "Other"));
   const [selectedAlopeciaCases, setSelectedAlopeciaCases] = useState<string[]>(() => parseSelectedOptions(initialData?.alopecia_case));
+  const [otherHairCondition, setOtherHairCondition] = useState(() => parseOtherText(initialData?.hair_condition, hairConditionOptions, "Others"));
+  const [otherMedicalCondition, setOtherMedicalCondition] = useState(() => parseOtherText(initialData?.medical_condition, medicalConditionOptions, "Other"));
   const packageData = initialData?.packages?.[0];
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<FormValues>({
     defaultValues: {
@@ -79,10 +110,67 @@ export const CustomerTreatmentForm: React.FC<Props> = ({ initialData, onSuccess,
     };
   }, [profilePreview]);
 
+  useEffect(() => {
+    if (!isCameraOpen) return;
+    let cancelled = false;
+    let stream: MediaStream | null = null;
+    const startCamera = async () => {
+      setIsCameraStarting(true);
+      setCameraError(null);
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera access is unavailable in this browser.");
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        if (cameraVideoRef.current) {
+          cameraVideoRef.current.srcObject = stream;
+          await cameraVideoRef.current.play();
+        }
+      } catch (error) {
+        if (!cancelled) setCameraError(error instanceof Error ? error.message : "Could not access the camera. Check browser permissions.");
+      } finally {
+        if (!cancelled) setIsCameraStarting(false);
+      }
+    };
+    void startCamera();
+    return () => {
+      cancelled = true;
+      stream?.getTracks().forEach((track) => track.stop());
+      if (cameraVideoRef.current) cameraVideoRef.current.srcObject = null;
+    };
+  }, [isCameraOpen]);
+
   const handleProfileImage = (file?: File) => {
     if (!file) return;
     setProfileImage(file);
     setProfilePreview(URL.createObjectURL(file));
+  };
+
+  const captureCameraPhoto = () => {
+    const video = cameraVideoRef.current;
+    if (!video?.videoWidth || !video.videoHeight) {
+      toast.error("The camera is not ready yet.");
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      toast.error("Could not prepare the photo capture. Please try again.");
+      return;
+    }
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        toast.error("Could not capture the photo. Please try again.");
+        return;
+      }
+      handleProfileImage(new File([blob], `customer-photo-${Date.now()}.jpg`, { type: blob.type || "image/jpeg" }));
+      setIsCameraOpen(false);
+    }, "image/jpeg", 0.92);
   };
 
   const toggleOption = (selected: string[], option: string, setSelected: React.Dispatch<React.SetStateAction<string[]>>) => {
@@ -103,8 +191,8 @@ export const CustomerTreatmentForm: React.FC<Props> = ({ initialData, onSuccess,
         age: customer.age === "" ? undefined : customer.age,
         gender: customer.gender || undefined,
         alopecia_case: selectedAlopeciaCases.join(", ") || undefined,
-        hair_condition: selectedHairConditions.join(", ") || undefined,
-        medical_condition: selectedMedicalConditions.join(", ") || undefined,
+        hair_condition: serializeOptions(selectedHairConditions, "Others", otherHairCondition),
+        medical_condition: serializeOptions(selectedMedicalConditions, "Other", otherMedicalCondition),
       };
       const initialPackage: CreatePackagePayload = {
         treatment_type,
@@ -150,10 +238,9 @@ export const CustomerTreatmentForm: React.FC<Props> = ({ initialData, onSuccess,
                 <ImagePlus className="h-4 w-4 text-teal-600" /> Upload photo
                 <input type="file" accept="image/*" className="sr-only" onChange={(e) => { handleProfileImage(e.target.files?.[0]); e.currentTarget.value = ""; }} />
               </label>
-              <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border bg-white px-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+              <Button type="button" variant="outline" className="h-9 gap-2 bg-white" onClick={() => setIsCameraOpen(true)}>
                 <Camera className="h-4 w-4 text-teal-600" /> Take photo
-                <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { handleProfileImage(e.target.files?.[0]); e.currentTarget.value = ""; }} />
-              </label>
+              </Button>
             </div>
             {profilePreview ? <div className="flex items-center gap-3">
               <button type="button" onClick={() => setIsPhotoOpen(true)} className="overflow-hidden rounded-lg border bg-gray-50 transition hover:ring-2 hover:ring-teal-500" aria-label="View customer photo">
@@ -166,8 +253,8 @@ export const CustomerTreatmentForm: React.FC<Props> = ({ initialData, onSuccess,
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {[
-            { title: "Hair conditions", options: hairConditionOptions, selected: selectedHairConditions, setSelected: setSelectedHairConditions, id: "hair-condition" },
-            { title: "Medical conditions", options: medicalConditionOptions, selected: selectedMedicalConditions, setSelected: setSelectedMedicalConditions, id: "medical-condition" },
+            { title: "Hair conditions", options: hairConditionOptions, selected: selectedHairConditions, setSelected: setSelectedHairConditions, id: "hair-condition", otherOption: "Others", otherText: otherHairCondition, setOtherText: setOtherHairCondition },
+            { title: "Medical conditions", options: medicalConditionOptions, selected: selectedMedicalConditions, setSelected: setSelectedMedicalConditions, id: "medical-condition", otherOption: "Other", otherText: otherMedicalCondition, setOtherText: setOtherMedicalCondition },
             { title: "Alopecia cases", options: alopeciaCaseOptions, selected: selectedAlopeciaCases, setSelected: setSelectedAlopeciaCases, id: "alopecia-case" },
           ].map((group) => (
             <fieldset key={group.id} className="space-y-2 rounded-lg border bg-white p-3">
@@ -180,6 +267,10 @@ export const CustomerTreatmentForm: React.FC<Props> = ({ initialData, onSuccess,
                     <span>{option}</span>
                   </label>;
                 })}
+                {group.otherOption && group.selected.includes(group.otherOption) && <div className="pt-1">
+                  <Label htmlFor={`${group.id}-other-text`} className="mb-1 block text-xs text-gray-500">Add details</Label>
+                  <Input id={`${group.id}-other-text`} value={group.otherText || ""} onChange={(event) => group.setOtherText?.(event.target.value)} placeholder="Enter conditions separated by commas" />
+                </div>}
               </div>
             </fieldset>
           ))}
@@ -205,6 +296,19 @@ export const CustomerTreatmentForm: React.FC<Props> = ({ initialData, onSuccess,
       <DialogContent className="sm:max-w-xl">
         <DialogHeader><DialogTitle>Customer photo</DialogTitle></DialogHeader>
         {profilePreview && <img src={profilePreview} alt="Customer photo" className="max-h-[70vh] w-full rounded-lg object-contain" />}
+      </DialogContent>
+    </Dialog>
+    <Dialog open={isCameraOpen} onOpenChange={setIsCameraOpen}>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader><DialogTitle>Take customer photo</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          {cameraError ? <div className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{cameraError} Allow camera access in your browser settings, then try again.</div> : <video ref={cameraVideoRef} autoPlay playsInline muted className="max-h-[65vh] w-full rounded-lg bg-black object-contain" />}
+          {isCameraStarting && <p className="text-center text-sm text-gray-500">Starting camera…</p>}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setIsCameraOpen(false)}>Cancel</Button>
+            <Button type="button" onClick={captureCameraPhoto} disabled={isCameraStarting || Boolean(cameraError)} className="gap-2 bg-teal-600 text-white hover:bg-teal-700"><Camera className="h-4 w-4" /> Capture photo</Button>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
     </>
