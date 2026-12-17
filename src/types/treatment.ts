@@ -57,6 +57,8 @@ export interface TreatmentPackage {
   package?: PackageChoice | null;
   package_display?: string | null;
   package_price?: number | null;
+  extended_months?: number;
+  total_months?: number;
   date: string;
   total_amount?: string | null;
   paid_amount?: string | null;
@@ -111,6 +113,13 @@ export interface CreatePackagePayload {
   paid_amount?: number | string;
   payment_method?: PaymentMethod;
   reason?: string;
+}
+
+export interface UpdateTreatmentPackagePayload {
+  extend_package?: PackageChoice;
+  package?: PackageChoice;
+  total_amount?: number | string;
+  extended_months?: number;
 }
 
 export interface CreateCustomerPayload {

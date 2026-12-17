@@ -6,6 +6,7 @@ import {
   PaymentRecord,
   CreateCustomerPayload,
   CreatePackagePayload,
+  UpdateTreatmentPackagePayload,
   RecordPaymentPayload,
 } from "@/types/treatment";
 
@@ -98,6 +99,14 @@ export const createTreatmentPackage = async (
     customer_treatment: customerId,
     ...payload,
   });
+  return data;
+};
+
+export const updateTreatmentPackage = async (
+  packageId: number,
+  payload: UpdateTreatmentPackagePayload,
+): Promise<TreatmentPackage> => {
+  const { data } = await api.patch<TreatmentPackage>(`/api/treatment/packages/${packageId}/`, payload);
   return data;
 };
 

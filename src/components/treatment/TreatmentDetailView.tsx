@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { CustomerTreatment, TreatmentPackage, TreatmentType, PackageChoice, PaymentMethod, CreatePackagePayload } from "@/types/treatment";
-import { createTreatmentPackage } from "@/api/treatment";
+import { CustomerTreatment, TreatmentPackage, TreatmentType, PackageChoice, PaymentMethod, CreatePackagePayload, UpdateTreatmentPackagePayload } from "@/types/treatment";
+import { createTreatmentPackage, updateTreatmentPackage } from "@/api/treatment";
 import { PeriodicImageUploader } from "./PeriodicImageUploader";
 import { PaymentRecordForm } from "./PaymentRecordForm";
 import { CustomerTreatmentForm } from "./CustomerTreatmentForm";
@@ -32,6 +32,14 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
   const [isCustomerEditOpen, setIsCustomerEditOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isPackageModalOpen, setIsPackageModalOpen] = useState(false);
+  const [isPackageEditOpen, setIsPackageEditOpen] = useState(false);
+  const [editingPackage, setEditingPackage] = useState<TreatmentPackage | null>(null);
+  const [packageEditMode, setPackageEditMode] = useState<"extend" | "update">("extend");
+  const [extendDuration, setExtendDuration] = useState<PackageChoice>("one_month");
+  const [editPackageChoice, setEditPackageChoice] = useState<PackageChoice>("one_month");
+  const [editExtendedMonths, setEditExtendedMonths] = useState("0");
+  const [editTotalAmount, setEditTotalAmount] = useState("");
+  const [isUpdatingPackage, setIsUpdatingPackage] = useState(false);
   const [isSavingPackage, setIsSavingPackage] = useState(false);
   const [newType, setNewType] = useState<TreatmentType>("package_member");
   const [newChoice, setNewChoice] = useState<PackageChoice>("one_month");
@@ -44,6 +52,42 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
   const statusBadge = (status: CustomerTreatment["payment_status"]) => {
     const variant = status === "Paid" ? "bg-emerald-500" : status === "Partial" ? "bg-amber-500" : status === "Free" ? "bg-purple-500" : "bg-rose-500";
     return <Badge className={`${variant} text-white hover:opacity-90`}>{status}</Badge>;
+  };
+
+  const openPackageEditor = (pkg: TreatmentPackage) => {
+    setEditingPackage(pkg);
+    setPackageEditMode(pkg.treatment_type === "package_member" ? "extend" : "update");
+    setExtendDuration("one_month");
+    setEditPackageChoice(pkg.package || "one_month");
+    setEditExtendedMonths(String(pkg.extended_months || 0));
+    setEditTotalAmount("");
+    setIsPackageEditOpen(true);
+  };
+
+  const savePackageChanges = async () => {
+    if (!editingPackage) return;
+    const extendedMonthsValue = Number(editExtendedMonths);
+    if (packageEditMode === "update" && editingPackage.treatment_type === "package_member" && (!Number.isInteger(extendedMonthsValue) || extendedMonthsValue < 0)) {
+      toast.error("Enter a valid non-negative number of extended months.");
+      return;
+    }
+    const payload: UpdateTreatmentPackagePayload = packageEditMode === "extend"
+      ? { extend_package: extendDuration }
+      : {
+          ...(editingPackage.treatment_type === "package_member" ? { package: editPackageChoice, extended_months: extendedMonthsValue } : {}),
+          ...(editTotalAmount.trim() ? { total_amount: editTotalAmount.trim() } : {}),
+        };
+    setIsUpdatingPackage(true);
+    try {
+      await updateTreatmentPackage(editingPackage.id, payload);
+      toast.success(packageEditMode === "extend" ? "Package extended." : "Package updated.");
+      setIsPackageEditOpen(false);
+      onRefresh();
+    } catch (err: any) {
+      toast.error(err.response?.data?.detail || err.response?.data?.message || err.message || "Could not update package.");
+    } finally {
+      setIsUpdatingPackage(false);
+    }
   };
 
   const addPackage = async () => {
@@ -85,7 +129,7 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
     </section>
 
     {activePackage && <>
-      <Card><CardHeader className="flex flex-row items-center justify-between gap-3"><div><CardTitle className="text-base">{activePackage.package_display || activePackage.treatment_type_display}</CardTitle><p className="mt-1 text-xs text-gray-500">Package #{activePackage.id} · {activePackage.date} · {activePackage.service_by_details?.full_name || "Staff not listed"}</p></div>{activePackage.due_amount > 0 && <Button size="sm" onClick={() => setIsPaymentModalOpen(true)} className="gap-2 bg-teal-600 text-white"><CreditCard className="h-4 w-4" /> Record payment</Button>}</CardHeader><CardContent>{activePackage.reason && <p className="rounded-md bg-purple-50 p-3 text-sm text-purple-900">Reason: {activePackage.reason}</p>}
+      <Card><CardHeader className="flex flex-row items-center justify-between gap-3"><div><CardTitle className="text-base">{activePackage.package_display || activePackage.treatment_type_display}</CardTitle><p className="mt-1 text-xs text-gray-500">Package #{activePackage.id} · {activePackage.date} · {activePackage.service_by_details?.full_name || "Staff not listed"}{activePackage.total_months ? ` · ${activePackage.total_months} months` : ""}</p></div><div className="flex flex-wrap justify-end gap-2"><Button size="sm" variant="outline" onClick={() => openPackageEditor(activePackage)} className="gap-2"><Pencil className="h-4 w-4" /> Edit / Extend</Button>{activePackage.due_amount > 0 && <Button size="sm" onClick={() => setIsPaymentModalOpen(true)} className="gap-2 bg-teal-600 text-white"><CreditCard className="h-4 w-4" /> Record payment</Button>}</div></CardHeader><CardContent>{activePackage.reason && <p className="rounded-md bg-purple-50 p-3 text-sm text-purple-900">Reason: {activePackage.reason}</p>}
         <div className="grid gap-6 md:grid-cols-2"><div><h3 className="mb-2 font-semibold">Package payment history</h3>{activePackage.payment_screenshot && <a href={activePackage.payment_screenshot} target="_blank" rel="noreferrer" className="mb-2 inline-block text-xs font-medium text-teal-700 underline">View initial payment receipt</a>}{activePackage.payment_history?.length ? <div className="space-y-2">{activePackage.payment_history.map((payment) => <div key={payment.id} className="rounded-lg border bg-slate-50 p-3 text-sm"><div className="flex justify-between font-medium"><span>Rs. {Number(payment.amount).toLocaleString()}</span><span>{payment.payment_method_display || payment.payment_method}</span></div>{payment.remarks && <p className="mt-1 text-xs text-gray-500">{payment.remarks}</p>}<div className="mt-1 flex items-center justify-between text-xs text-gray-400"><span>{new Date(payment.payment_date).toLocaleString()} · {payment.created_by_details?.full_name || "Staff"}</span>{payment.payment_screenshot && <a href={payment.payment_screenshot} target="_blank" rel="noreferrer" className="font-medium text-teal-700 underline">Receipt</a>}</div></div>)}</div> : <p className="text-sm text-gray-500">No payments recorded.</p>}</div><div><h3 className="mb-2 font-semibold">Package totals</h3><div className="space-y-2 text-sm"><div className="flex justify-between"><span className="text-gray-500">Total amount</span><span>Rs. {(activePackage.calculated_total_amount || 0).toLocaleString()}</span></div><div className="flex justify-between"><span className="text-gray-500">Paid</span><span>Rs. {(activePackage.total_paid || 0).toLocaleString()}</span></div><div className="flex justify-between border-t pt-2 font-semibold"><span>Due</span><span className="text-rose-600">Rs. {(activePackage.due_amount || 0).toLocaleString()}</span></div></div></div></div>
       </CardContent></Card>
       <PeriodicImageUploader key={activePackage.id} customer={customer} treatmentPackage={activePackage} onUpdate={onRefresh} />
@@ -94,6 +138,16 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
     <Dialog open={isPaymentModalOpen} onOpenChange={setIsPaymentModalOpen}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Record payment · {activePackage?.package_display || "Package"}</DialogTitle></DialogHeader>{activePackage && <PaymentRecordForm customer={customer} treatmentPackage={activePackage} onSuccess={() => { setIsPaymentModalOpen(false); onRefresh(); }} onCancel={() => setIsPaymentModalOpen(false)} />}</DialogContent></Dialog>
 
     <Dialog open={isCustomerEditOpen} onOpenChange={setIsCustomerEditOpen}><DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"><DialogHeader className="shrink-0 border-b px-6 py-4"><DialogTitle>Edit customer details</DialogTitle></DialogHeader><CustomerTreatmentForm initialData={customer} onSuccess={() => { setIsCustomerEditOpen(false); onRefresh(); }} onCancel={() => setIsCustomerEditOpen(false)} /></DialogContent></Dialog>
+
+    <Dialog open={isPackageEditOpen} onOpenChange={setIsPackageEditOpen}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>{packageEditMode === "extend" ? "Extend package" : "Edit package"}</DialogTitle></DialogHeader><div className="space-y-4">
+      {editingPackage?.treatment_type === "package_member" && <div className="space-y-1.5"><Label>Action</Label><Select value={packageEditMode} onValueChange={(value: "extend" | "update") => setPackageEditMode(value)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="extend">Extend package duration</SelectItem><SelectItem value="update">Edit package details</SelectItem></SelectContent></Select></div>}
+      {packageEditMode === "extend" && editingPackage?.treatment_type === "package_member" ? <><div className="space-y-1.5"><Label>Add duration</Label><Select value={extendDuration} onValueChange={(value: PackageChoice) => setExtendDuration(value)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="one_month">Add 1 month · Rs. 5,000</SelectItem><SelectItem value="two_month">Add 2 months · Rs. 8,000</SelectItem><SelectItem value="three_month">Add 3 months · Rs. 12,000</SelectItem></SelectContent></Select><p className="text-xs text-gray-500">The selected duration and price will be added to this package. Existing payments and photos stay linked.</p></div></> : <>
+        {editingPackage?.treatment_type === "package_member" && <div className="space-y-1.5"><Label>Base package</Label><Select value={editPackageChoice} onValueChange={(value: PackageChoice) => setEditPackageChoice(value)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="one_month">1 Month · Rs. 5,000</SelectItem><SelectItem value="two_month">2 Months · Rs. 8,000</SelectItem><SelectItem value="three_month">3 Months · Rs. 12,000</SelectItem></SelectContent></Select></div>}
+        {editingPackage?.treatment_type === "package_member" && <div className="space-y-1.5"><Label>Extended months</Label><Input type="number" min="0" step="1" value={editExtendedMonths} onChange={(event) => setEditExtendedMonths(event.target.value)} /><p className="text-xs text-gray-500">Set the total number of months added to the base package.</p></div>}
+        <div className="space-y-1.5"><Label>Custom total amount (optional)</Label><Input type="number" min="0" step="0.01" value={editTotalAmount} onChange={(event) => setEditTotalAmount(event.target.value)} placeholder={`Current total: Rs. ${Number(editingPackage?.calculated_total_amount || 0).toLocaleString()}`} /><p className="text-xs text-gray-500">Leave blank to use the selected package price and existing extension rules.</p></div>
+      </>}
+      <div className="flex justify-end gap-2 border-t pt-4"><Button type="button" variant="outline" onClick={() => setIsPackageEditOpen(false)} disabled={isUpdatingPackage}>Cancel</Button><Button type="button" onClick={savePackageChanges} disabled={isUpdatingPackage} className="bg-teal-600 text-white">{isUpdatingPackage ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving...</> : packageEditMode === "extend" ? "Extend package" : "Save changes"}</Button></div>
+    </div></DialogContent></Dialog>
 
     <Dialog open={isPackageModalOpen} onOpenChange={setIsPackageModalOpen}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>Add package for {customer.name}</DialogTitle></DialogHeader><div className="space-y-4">
       <div className="space-y-1.5"><Label>Treatment type</Label><Select value={newType} onValueChange={(v: TreatmentType) => setNewType(v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="package_member">Package Member</SelectItem><SelectItem value="bottle_member">Bottle Member</SelectItem><SelectItem value="home_oil">Home Oil</SelectItem><SelectItem value="one_time_service">One Time Service</SelectItem><SelectItem value="free_service">Free Service</SelectItem><SelectItem value="bottle_by_service">Bottle By Service</SelectItem></SelectContent></Select></div>
