@@ -124,10 +124,6 @@ export default function TreatmentStaffManager({
   const hasNext = Boolean(treatmentData?.next);
   const hasPrevious = Boolean(treatmentData?.previous);
 
-  const fetchCustomers = () => {
-    refetch();
-  };
-
   const handleResetFilters = () => {
     setSearch("");
     setSelectedTreatmentType(treatmentType || "all");
@@ -383,34 +379,18 @@ export default function TreatmentStaffManager({
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
                           <span className="font-medium text-gray-800">
-                            {c.treatment_type_display || c.treatment_type}
+                            {(c.packages || []).length} treatment {(c.packages || []).length === 1 ? "package" : "packages"}
                           </span>
-                          {c.package_display && (
-                            <span className="text-xs text-teal-600">
-                              {c.package_display}
-                            </span>
-                          )}
+                          <span className="text-xs text-teal-600">
+                            {(c.packages || []).map((pkg) => pkg.package_display || pkg.treatment_type_display || pkg.treatment_type).join(" · ") || "No packages"}
+                          </span>
                         </div>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
-                          {c.treatment_type === "package_member" ? (
-                            <>
-                              <span className="font-semibold text-gray-900">
-                                Rs.{" "}
-                                {(
-                                  c.calculated_total_amount || 0
-                                ).toLocaleString()}
-                              </span>
-                              <span className="text-xs text-emerald-600">
-                                Paid: Rs. {(c.total_paid || 0).toLocaleString()}
-                              </span>
-                            </>
-                          ) : (
-                            <span className="font-semibold text-gray-900">
-                              Rs. {(c.total_paid || 0).toLocaleString()}
-                            </span>
-                          )}
+                          <span className="font-semibold text-gray-900">Rs. {(c.calculated_total_amount || 0).toLocaleString()}</span>
+                          <span className="text-xs text-emerald-600">Paid: Rs. {(c.total_paid || 0).toLocaleString()}</span>
+                          <span className="text-xs text-rose-600">Due: Rs. {(c.due_amount || 0).toLocaleString()}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4">

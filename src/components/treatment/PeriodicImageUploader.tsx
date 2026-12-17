@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { uploadDayProgressImage, deleteTreatmentImage } from "@/api/treatment";
-import { CustomerTreatment, TreatmentImage } from "@/types/treatment";
+import { CustomerTreatment, TreatmentImage, TreatmentPackage } from "@/types/treatment";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { toast } from "sonner";
@@ -13,10 +13,11 @@ const PERIODIC_DAYS = [1, 4, 8, 12, 16, 20, 24, 28, 32];
 
 interface Props {
   customer: CustomerTreatment;
+  treatmentPackage: TreatmentPackage;
   onUpdate?: () => void;
 }
 
-export const PeriodicImageUploader: React.FC<Props> = ({ customer, onUpdate }) => {
+export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPackage, onUpdate }) => {
   const [selectedDay, setSelectedDay] = useState<number>(1);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -39,7 +40,7 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, onUpdate }) =
 
     setIsUploading(true);
     try {
-      await uploadDayProgressImage(customer.id, selectedDay, file);
+      await uploadDayProgressImage(treatmentPackage.id, selectedDay, file);
       toast.success(`Progress photo for Day ${selectedDay} uploaded successfully!`);
       setFile(null);
       setPreviewUrl(null);
@@ -67,7 +68,7 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, onUpdate }) =
   };
 
   // Map uploaded images by day number
-  const existingImagesByDay = customer.images.reduce<Record<number, TreatmentImage>>(
+  const existingImagesByDay = (treatmentPackage.images || []).reduce<Record<number, TreatmentImage>>(
     (acc, img) => {
       if (img.day_number !== null) acc[img.day_number] = img;
       return acc;
@@ -76,8 +77,8 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, onUpdate }) =
   );
 
   const isPeriodicType =
-    customer.treatment_type === "package_member" ||
-    customer.treatment_type === "bottle_member";
+    treatmentPackage.treatment_type === "package_member" ||
+    treatmentPackage.treatment_type === "bottle_member";
 
   if (!isPeriodicType) {
     return (
