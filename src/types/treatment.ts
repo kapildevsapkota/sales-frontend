@@ -29,9 +29,58 @@ export interface TreatmentImage {
   customer_treatment: number;
   treatment_package: number;
   day_number: number | null;
-  image: string;
+  files: TreatmentImageFile[];
+  oil_quantity_used: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface TreatmentImageFile {
+  id: number;
+  treatment_image: number;
+  image: string;
+  created_at: string;
+}
+
+export interface UpdateTreatmentImagePayload {
+  oil_quantity_used?: number | string;
+  uploaded_images?: File[];
+  delete_files?: number[];
+}
+
+export interface TreatmentOilInventory {
+  id: number;
+  franchise: number;
+  franchise_details?: FranchiseDetails | null;
+  quantity_ml: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TreatmentOilStock {
+  id: number;
+  franchise: number;
+  franchise_details?: FranchiseDetails | null;
+  quantity_ml: string;
+  remarks?: string | null;
+  added_by?: number | null;
+  added_by_details?: ServiceByUser | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TreatmentOilStockPayload {
+  quantity_ml: number | string;
+  remarks?: string;
+  franchise?: number;
+}
+
+export interface TreatmentOilStockFilters {
+  franchise?: number | string;
+  added_by?: number | string;
+  start_date?: string;
+  end_date?: string;
+  ordering?: "created_at" | "-created_at" | "quantity_ml" | "-quantity_ml";
 }
 
 export interface PaymentRecord {

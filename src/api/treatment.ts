@@ -4,6 +4,11 @@ import {
   CustomerTreatmentListItem,
   TreatmentPackage,
   TreatmentImage,
+  UpdateTreatmentImagePayload,
+  TreatmentOilInventory,
+  TreatmentOilStock,
+  TreatmentOilStockFilters,
+  TreatmentOilStockPayload,
   PaymentRecord,
   CreateCustomerPayload,
   CreatePackagePayload,
@@ -34,6 +39,9 @@ export interface TreatmentFilterParams {
 
 const isFileUpload = (value: unknown): value is File =>
   typeof File !== "undefined" && value instanceof File;
+
+const asList = <T,>(data: T[] | PaginatedResponse<T>): T[] =>
+  Array.isArray(data) ? data : data.results;
 
 export const getCustomerTreatments = async (
   filters?: TreatmentFilterParams,
@@ -114,13 +122,29 @@ export const updateTreatmentPackage = async (
 export const uploadDayProgressImage = async (
   packageId: number,
   dayNumber: number,
-  imageFile: File,
+  imageFiles: File[],
+  oilQuantityUsed: number | string = 0,
 ): Promise<TreatmentImage> => {
   const formData = new FormData();
   formData.append("treatment_package", packageId.toString());
   formData.append("day_number", dayNumber.toString());
-  formData.append("image", imageFile);
+  formData.append("oil_quantity_used", oilQuantityUsed.toString());
+  imageFiles.forEach((file) => formData.append("uploaded_images", file));
   const { data } = await api.post<TreatmentImage>("/api/treatment/images/", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data;
+};
+
+export const updateTreatmentImage = async (
+  imageSessionId: number,
+  payload: UpdateTreatmentImagePayload,
+): Promise<TreatmentImage> => {
+  const formData = new FormData();
+  if (payload.oil_quantity_used !== undefined) formData.append("oil_quantity_used", String(payload.oil_quantity_used));
+  payload.uploaded_images?.forEach((file) => formData.append("uploaded_images", file));
+  if (payload.delete_files?.length) formData.append("delete_files", JSON.stringify(payload.delete_files));
+  const { data } = await api.patch<TreatmentImage>(`/api/treatment/images/${imageSessionId}/`, formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
   return data;
@@ -142,4 +166,40 @@ export const recordPayment = async (payload: RecordPaymentPayload): Promise<Paym
     headers: { "Content-Type": "multipart/form-data" },
   });
   return data;
+};
+
+export const getTreatmentOilInventory = async (franchise?: number | string): Promise<TreatmentOilInventory[]> => {
+  const { data } = await api.get<TreatmentOilInventory[] | PaginatedResponse<TreatmentOilInventory>>(
+    "/api/treatment/oil-inventory/",
+    { params: franchise ? { franchise } : undefined },
+  );
+  return asList(data);
+};
+
+export const getTreatmentOilStocks = async (filters?: TreatmentOilStockFilters): Promise<TreatmentOilStock[]> => {
+  const params = Object.fromEntries(
+    Object.entries(filters || {}).filter(([, value]) => value !== undefined && value !== ""),
+  );
+  const { data } = await api.get<TreatmentOilStock[] | PaginatedResponse<TreatmentOilStock>>(
+    "/api/treatment/oil-stocks/",
+    { params },
+  );
+  return asList(data);
+};
+
+export const createTreatmentOilStock = async (payload: TreatmentOilStockPayload): Promise<TreatmentOilStock> => {
+  const { data } = await api.post<TreatmentOilStock>("/api/treatment/oil-stocks/", payload);
+  return data;
+};
+
+export const updateTreatmentOilStock = async (
+  stockId: number,
+  payload: Partial<TreatmentOilStockPayload>,
+): Promise<TreatmentOilStock> => {
+  const { data } = await api.patch<TreatmentOilStock>(`/api/treatment/oil-stocks/${stockId}/`, payload);
+  return data;
+};
+
+export const deleteTreatmentOilStock = async (stockId: number): Promise<void> => {
+  await api.delete(`/api/treatment/oil-stocks/${stockId}/`);
 };

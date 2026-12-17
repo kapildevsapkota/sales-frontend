@@ -1,7 +1,7 @@
 "use client";
 
 import { Role, useAuth } from "@/contexts/AuthContext";
-import { Activity, Users, Package, Wine, LogOut, Menu } from "lucide-react";
+import { Activity, Users, Package, Wine, Droplets, LogOut, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
@@ -87,6 +87,12 @@ export default function TreatmentStaffLayout({
       icon: Wine,
       href: "/treatment-staff/bottle-member",
       active: pathname.startsWith("/treatment-staff/bottle-member"),
+    },
+    {
+      label: "Oil Inventory",
+      icon: Droplets,
+      href: "/treatment-staff/oil-inventory",
+      active: pathname.startsWith("/treatment-staff/oil-inventory"),
     },
   ];
 
