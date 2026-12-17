@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { CustomerTreatment } from "@/types/treatment";
 import {
   getCustomerTreatments,
@@ -14,9 +14,6 @@ import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
 } from "@/components/ui/card";
 import {
   AlertDialog,
@@ -47,14 +44,8 @@ import {
   Loader2,
   Eye,
   Trash2,
-  Calendar,
   Phone,
-  User,
   Activity,
-  CheckCircle,
-  Clock,
-  AlertCircle,
-  Filter,
   RotateCcw,
   ChevronLeft,
   ChevronRight,
@@ -63,7 +54,7 @@ import DateRangePicker from "@/components/ui/date-range-picker";
 import { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
 interface Props {
   treatmentType?: string;
@@ -76,7 +67,6 @@ export default function TreatmentStaffManager({
   title = "Customer Treatments",
   readOnly = false,
 }: Props) {
-  const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [selectedCustomer, setSelectedCustomer] =
     useState<CustomerTreatment | null>(null);
@@ -94,6 +84,9 @@ export default function TreatmentStaffManager({
   const [selectedPackage, setSelectedPackage] = useState<string>("all");
   const [selectedPaymentMethod, setSelectedPaymentMethod] =
     useState<string>("all");
+  const [franchise, setFranchise] = useState("");
+  const [serviceBy, setServiceBy] = useState("");
+  const [ordering, setOrdering] = useState("-created_at");
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
 
   const activeType =
@@ -107,6 +100,9 @@ export default function TreatmentStaffManager({
       selectedPaymentMethod !== "all" ? selectedPaymentMethod : undefined,
     start_date: dateRange?.from ? dateRange.from.toISOString() : undefined,
     end_date: dateRange?.to ? dateRange.to.toISOString() : undefined,
+    franchise: franchise || undefined,
+    service_by: serviceBy || undefined,
+    ordering,
     page: page,
   };
 
@@ -129,6 +125,9 @@ export default function TreatmentStaffManager({
     setSelectedTreatmentType(treatmentType || "all");
     setSelectedPackage("all");
     setSelectedPaymentMethod("all");
+    setFranchise("");
+    setServiceBy("");
+    setOrdering("-created_at");
     setDateRange(undefined);
     setPage(1);
   };
@@ -283,7 +282,7 @@ export default function TreatmentStaffManager({
               </Select>
             </div>
 
-            {/* Bottom row: Payment Method, Date Range, Reset Button */}
+            {/* Payment, date, ownership, and ordering filters */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {/* Payment Method Filter */}
               <Select
@@ -314,6 +313,27 @@ export default function TreatmentStaffManager({
                 emptyLabel="Filter by date range"
                 className="w-full"
               />
+
+              <Input
+                inputMode="numeric"
+                placeholder="Franchise ID"
+                value={franchise}
+                onChange={(e) => { setFranchise(e.target.value); setPage(1); }}
+              />
+              <Input
+                inputMode="numeric"
+                placeholder="Service by user ID"
+                value={serviceBy}
+                onChange={(e) => { setServiceBy(e.target.value); setPage(1); }}
+              />
+              <Select value={ordering} onValueChange={(value) => { setOrdering(value); setPage(1); }}>
+                <SelectTrigger className="bg-white"><SelectValue placeholder="Sort customers" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="-created_at">Newest first</SelectItem>
+                  <SelectItem value="created_at">Oldest first</SelectItem>
+                  <SelectItem value="name">Name A–Z</SelectItem>
+                </SelectContent>
+              </Select>
 
               {/* Reset Button */}
               <Button
@@ -374,6 +394,7 @@ export default function TreatmentStaffManager({
                             <Phone className="w-3 h-3 text-gray-400" />
                             {c.phone_number}
                           </span>
+                          <span className="mt-0.5 text-xs text-gray-400">{c.date || "—"} · {c.age ? `${c.age} yrs` : "Age —"} · {c.franchise_details?.short_form || "No franchise"}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4">

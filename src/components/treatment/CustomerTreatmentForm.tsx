@@ -69,6 +69,15 @@ export const CustomerTreatmentForm: React.FC<Props> = ({ initialData, onSuccess,
     setIsSubmitting(true);
     try {
       const { treatment_type, package: packageChoice, total_amount, paid_amount, payment_method, reason, ...customer } = values;
+      const cleanCustomer = {
+        ...customer,
+        address: customer.address || undefined,
+        age: customer.age === "" ? undefined : customer.age,
+        gender: customer.gender || undefined,
+        hair_condition: customer.hair_condition || undefined,
+        medical_condition: customer.medical_condition || undefined,
+        alopecia_case: customer.alopecia_case || undefined,
+      };
       const initialPackage: CreatePackagePayload = {
         treatment_type,
         date: values.date,
@@ -76,10 +85,10 @@ export const CustomerTreatmentForm: React.FC<Props> = ({ initialData, onSuccess,
         ...(treatment_type === "free_service" ? { reason } : { total_amount: total_amount || "0", paid_amount: paid_amount || "0", payment_method }),
       };
       if (initialData?.id) {
-        await updateCustomerTreatment(initialData.id, { ...customer, image: profileImage });
+        await updateCustomerTreatment(initialData.id, { ...cleanCustomer, image: profileImage });
         toast.success("Customer details updated.");
       } else {
-        await createCustomerTreatment({ ...customer, image: profileImage, packages: [initialPackage] });
+        await createCustomerTreatment({ ...cleanCustomer, image: profileImage, packages: [initialPackage] });
         toast.success("Customer and initial package created.");
       }
       onSuccess();
@@ -115,7 +124,7 @@ export const CustomerTreatmentForm: React.FC<Props> = ({ initialData, onSuccess,
 
         {!initialData && <section className="space-y-4 rounded-xl border border-teal-100 bg-teal-50/40 p-4">
           <div><h3 className="font-semibold text-gray-900">Initial package</h3><p className="text-xs text-gray-500">The customer can have multiple packages. This creates their first package.</p></div>
-          <div className="space-y-1.5"><Label>Treatment type *</Label><Select value={treatmentType} onValueChange={(value: TreatmentType) => setValue("treatment_type", value)}><SelectTrigger className="bg-white"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="package_member">Package Member</SelectItem><SelectItem value="bottle_member">Bottle Member</SelectItem><SelectItem value="home_oil">Home Oil</SelectItem><SelectItem value="one_time_service">One Time Service</SelectItem><SelectItem value="free_service">Free Service</SelectItem><SelectItem value="bottle_by_service">Bottle By Service</SelectItem></SelectContent></Select></div>
+          <div className="space-y-1.5"><Label>Treatment type *</Label><Select value={treatmentType} onValueChange={(value: TreatmentType) => { setValue("treatment_type", value); if (value === "package_member") setValue("total_amount", packagePrices[selectedPackage] || "5000"); else setValue("total_amount", ""); }}><SelectTrigger className="bg-white"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="package_member">Package Member</SelectItem><SelectItem value="bottle_member">Bottle Member</SelectItem><SelectItem value="home_oil">Home Oil</SelectItem><SelectItem value="one_time_service">One Time Service</SelectItem><SelectItem value="free_service">Free Service</SelectItem><SelectItem value="bottle_by_service">Bottle By Service</SelectItem></SelectContent></Select></div>
           {treatmentType === "package_member" && <div className="space-y-1.5"><Label>Package duration *</Label><Select value={selectedPackage} onValueChange={(value: PackageChoice) => { setValue("package", value); setValue("total_amount", packagePrices[value]); }}><SelectTrigger className="bg-white"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="one_month">1 Month · Rs. 5,000</SelectItem><SelectItem value="two_month">2 Months · Rs. 8,000</SelectItem><SelectItem value="three_month">3 Months · Rs. 12,000</SelectItem></SelectContent></Select></div>}
           {treatmentType === "free_service" ? <div className="space-y-1.5"><Label htmlFor="reason">Reason for free service *</Label><Textarea id="reason" rows={2} {...register("reason")} /></div> : <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

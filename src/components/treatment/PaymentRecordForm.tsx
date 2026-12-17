@@ -55,11 +55,6 @@ export const PaymentRecordForm: React.FC<Props> = ({ customer, treatmentPackage,
   };
 
   const onSubmit = async (data: RecordPaymentPayload) => {
-    if (data.payment_method === "online" && !paymentScreenshot) {
-      toast.error("Payment screenshot is required for online payments.");
-      return;
-    }
-
     setIsSubmitting(true);
     try {
       const payload: RecordPaymentPayload = {
@@ -137,7 +132,7 @@ export const PaymentRecordForm: React.FC<Props> = ({ customer, treatmentPackage,
       {watch("payment_method") === "online" && (
         <div className="space-y-1.5">
           <Label className="flex items-center gap-1.5 text-xs font-semibold text-gray-700">
-            <ImageIcon className="w-3.5 h-3.5 text-teal-600" /> Payment Screenshot / Receipt *
+            <ImageIcon className="w-3.5 h-3.5 text-teal-600" /> Payment Screenshot / Receipt (optional)
           </Label>
           <div className="flex items-center gap-4">
             <label className="flex items-center gap-2 px-3 py-2 border rounded-lg bg-gray-50 hover:bg-gray-100 cursor-pointer text-xs font-medium text-gray-700">

@@ -25,6 +25,7 @@ export interface TreatmentFilterParams {
   service_by?: string | number;
   start_date?: string;
   end_date?: string;
+  ordering?: "created_at" | "-created_at" | "name" | "-name";
   page?: number;
   page_size?: number;
 }
