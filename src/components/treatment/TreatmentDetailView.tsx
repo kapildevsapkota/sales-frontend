@@ -162,22 +162,6 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
                 Rs. {(customer.due_amount || 0).toLocaleString()}
               </span>
             </div>
-
-            {customer.payment_screenshot && (
-              <div className="border-t pt-3 mt-3">
-                <span className="text-xs text-gray-500 font-medium block mb-1">
-                  Initial Payment Receipt:
-                </span>
-                <a
-                  href={customer.payment_screenshot}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs text-teal-600 hover:underline font-medium"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" /> View Receipt Image
-                </a>
-              </div>
-            )}
           </CardContent>
         </Card>
 
@@ -189,13 +173,29 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {!customer.payment_history || customer.payment_history.length === 0 ? (
+            {(!customer.payment_history || customer.payment_history.length === 0) &&
+            !customer.payment_screenshot ? (
               <div className="text-center py-6 text-gray-400 text-xs">
                 No payments recorded yet.
               </div>
             ) : (
               <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                {customer.payment_history.map((pmt) => (
+                {customer.payment_screenshot && (
+                  <div className="p-2.5 rounded-lg border bg-slate-50 text-xs flex items-center justify-between gap-2">
+                    <span className="font-medium text-gray-700">
+                      Initial Payment Receipt
+                    </span>
+                    <a
+                      href={customer.payment_screenshot}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-teal-600 hover:underline font-medium shrink-0"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" /> View Receipt Image
+                    </a>
+                  </div>
+                )}
+                {customer.payment_history?.map((pmt) => (
                   <div
                     key={pmt.id}
                     className="p-2.5 rounded-lg border bg-slate-50 text-xs space-y-1"
