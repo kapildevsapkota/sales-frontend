@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
-import { RecordPaymentPayload, PaymentMethod, CustomerTreatment } from "@/types/treatment";
+import { RecordPaymentPayload, PaymentMethod, CustomerTreatment, TreatmentPackage } from "@/types/treatment";
 import { recordPayment } from "@/api/treatment";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,11 +20,12 @@ import { Loader2, DollarSign, CreditCard, Upload, ImageIcon } from "lucide-react
 
 interface Props {
   customer: CustomerTreatment;
+  treatmentPackage: TreatmentPackage;
   onSuccess: () => void;
   onCancel: () => void;
 }
 
-export const PaymentRecordForm: React.FC<Props> = ({ customer, onSuccess, onCancel }) => {
+export const PaymentRecordForm: React.FC<Props> = ({ customer, treatmentPackage, onSuccess, onCancel }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [paymentScreenshot, setPaymentScreenshot] = useState<File | null>(null);
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
@@ -38,7 +39,8 @@ export const PaymentRecordForm: React.FC<Props> = ({ customer, onSuccess, onCanc
   } = useForm<RecordPaymentPayload>({
     defaultValues: {
       customer_treatment: customer.id,
-      amount: customer.due_amount > 0 ? customer.due_amount : "",
+      treatment_package: treatmentPackage.id,
+      amount: treatmentPackage.due_amount > 0 ? treatmentPackage.due_amount : "",
       payment_method: "cash",
       remarks: "",
     },
@@ -81,7 +83,7 @@ export const PaymentRecordForm: React.FC<Props> = ({ customer, onSuccess, onCanc
       {/* Due Amount Highlight Box */}
       <div className="p-3 bg-slate-50 border rounded-lg flex justify-between items-center text-sm">
         <span className="text-gray-600">Remaining Due Amount:</span>
-        <span className="font-bold text-red-600">Rs. {customer.due_amount?.toLocaleString()}</span>
+        <span className="font-bold text-red-600">Rs. {treatmentPackage.due_amount?.toLocaleString()}</span>
       </div>
 
       {/* Payment Amount */}

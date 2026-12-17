@@ -18,9 +18,16 @@ export interface ServiceByUser {
   full_name: string;
 }
 
+export interface FranchiseDetails {
+  id: number;
+  name: string;
+  short_form: string;
+}
+
 export interface TreatmentImage {
   id: number;
   customer_treatment: number;
+  treatment_package: number;
   day_number: number | null;
   image: string;
   created_at: string;
@@ -30,6 +37,7 @@ export interface TreatmentImage {
 export interface PaymentRecord {
   id: number;
   customer_treatment: number;
+  treatment_package: number;
   amount: string;
   payment_method: PaymentMethod;
   payment_method_display: string;
@@ -41,17 +49,17 @@ export interface PaymentRecord {
   updated_at: string;
 }
 
-export interface CustomerTreatment {
+export interface TreatmentPackage {
   id: number;
-  name: string;
-  phone_number: string;
-  address?: string | null;
+  customer_treatment: number;
   treatment_type: TreatmentType;
   treatment_type_display: string;
   package?: PackageChoice | null;
   package_display?: string | null;
   package_price?: number | null;
+  date: string;
   total_amount?: string | null;
+  paid_amount?: string | null;
   calculated_total_amount: number;
   total_paid: number;
   due_amount: number;
@@ -59,30 +67,69 @@ export interface CustomerTreatment {
   payment_method?: PaymentMethod | null;
   payment_method_display?: string | null;
   reason?: string | null;
+  payment_screenshot?: string | null;
   service_by?: number | null;
   service_by_details?: ServiceByUser | null;
-  payment_screenshot?: string | null;
   images: TreatmentImage[];
   payment_history: PaymentRecord[];
   created_at: string;
   updated_at: string;
 }
 
+export interface CustomerTreatment {
+  id: number;
+  name: string;
+  phone_number: string;
+  address?: string | null;
+  image?: string | null;
+  date: string;
+  age?: number | null;
+  gender?: string | null;
+  hair_condition?: string | null;
+  medical_condition?: string | null;
+  alopecia_case?: string | null;
+  calculated_total_amount: number;
+  total_paid: number;
+  due_amount: number;
+  payment_status: 'Paid' | 'Partial' | 'Pending' | 'Free';
+  franchise?: number | null;
+  franchise_details?: FranchiseDetails | null;
+  service_by?: number | null;
+  service_by_details?: ServiceByUser | null;
+  packages: TreatmentPackage[];
+  images: TreatmentImage[];
+  payment_history: PaymentRecord[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreatePackagePayload {
+  treatment_type: TreatmentType;
+  package?: PackageChoice;
+  date: string;
+  total_amount?: number | string;
+  paid_amount?: number | string;
+  payment_method?: PaymentMethod;
+  reason?: string;
+}
+
 export interface CreateCustomerPayload {
   name: string;
   phone_number: string;
   address?: string;
-  treatment_type: TreatmentType;
-  package?: PackageChoice;
-  reason?: string;
-  total_amount?: number | string;
-  paid_amount?: number | string;
-  payment_method?: PaymentMethod;
-  payment_screenshot?: File;
+  image?: File;
+  date: string;
+  age?: number | string;
+  gender?: string;
+  hair_condition?: string;
+  medical_condition?: string;
+  alopecia_case?: string;
+  packages: CreatePackagePayload[];
 }
 
 export interface RecordPaymentPayload {
   customer_treatment: number;
+  treatment_package: number;
   amount: number | string;
   payment_method: PaymentMethod;
   remarks?: string;
