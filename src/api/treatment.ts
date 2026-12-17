@@ -1,6 +1,7 @@
 import { api } from "@/lib/api";
 import {
   CustomerTreatment,
+  CustomerTreatmentListItem,
   TreatmentPackage,
   TreatmentImage,
   PaymentRecord,
@@ -36,11 +37,11 @@ const isFileUpload = (value: unknown): value is File =>
 
 export const getCustomerTreatments = async (
   filters?: TreatmentFilterParams,
-): Promise<PaginatedResponse<CustomerTreatment>> => {
+): Promise<PaginatedResponse<CustomerTreatmentListItem>> => {
   const params = Object.fromEntries(
     Object.entries(filters || {}).filter(([, value]) => value !== undefined && value !== ""),
   );
-  const { data } = await api.get<PaginatedResponse<CustomerTreatment> | CustomerTreatment[]>(
+  const { data } = await api.get<PaginatedResponse<CustomerTreatmentListItem> | CustomerTreatmentListItem[]>(
     "/api/treatment/customers/",
     { params },
   );

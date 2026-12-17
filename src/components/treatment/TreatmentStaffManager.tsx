@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { CustomerTreatment } from "@/types/treatment";
+import { CustomerTreatment, CustomerTreatmentListItem } from "@/types/treatment";
 import {
   getCustomerTreatments,
+  getCustomerTreatmentById,
   deleteCustomerTreatment,
 } from "@/api/treatment";
 import { CustomerTreatmentForm } from "./CustomerTreatmentForm";
@@ -55,24 +56,28 @@ import { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
 interface Props {
   treatmentType?: string;
   title?: string;
   readOnly?: boolean;
+  openCustomerDetailsInPage?: boolean;
 }
 
 export default function TreatmentStaffManager({
   treatmentType,
   title = "Customer Treatments",
   readOnly = false,
+  openCustomerDetailsInPage = true,
 }: Props) {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [selectedCustomer, setSelectedCustomer] =
-    useState<CustomerTreatment | null>(null);
+    useState<CustomerTreatmentListItem | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] =
-    useState<CustomerTreatment | null>(null);
+    useState<CustomerTreatmentListItem | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null);
 
@@ -113,6 +118,17 @@ export default function TreatmentStaffManager({
   } = useQuery({
     queryKey: ["customer_treatments", filterParams],
     queryFn: () => getCustomerTreatments(filterParams),
+  });
+
+  const {
+    data: selectedCustomerDetails,
+    isLoading: loadingCustomerDetails,
+    error: customerDetailsError,
+    refetch: refetchCustomerDetails,
+  } = useQuery({
+    queryKey: ["customer_treatment_detail", selectedCustomer?.id],
+    queryFn: () => getCustomerTreatmentById(selectedCustomer!.id),
+    enabled: Boolean(selectedCustomer && !openCustomerDetailsInPage),
   });
 
   const customers = treatmentData?.results || [];
@@ -177,16 +193,25 @@ export default function TreatmentStaffManager({
 
   // Render detail view if a customer is selected
   if (selectedCustomer) {
-    const activeCustomer =
-      customers.find((c) => c.id === selectedCustomer.id) || selectedCustomer;
+    if (loadingCustomerDetails) {
+      return <div className="flex min-h-64 items-center justify-center gap-2 text-gray-500"><Loader2 className="h-5 w-5 animate-spin text-teal-600" />Loading customer details...</div>;
+    }
+    if (customerDetailsError || !selectedCustomerDetails) {
+      return <div className="space-y-4"><Button variant="outline" onClick={() => setSelectedCustomer(null)}>Back to customers</Button><p className="text-sm text-rose-600">Could not load full customer details.</p></div>;
+    }
     return (
       <TreatmentDetailView
-        customer={activeCustomer}
+        customer={selectedCustomerDetails}
         onBack={() => setSelectedCustomer(null)}
-        onRefresh={() => refetch()}
+        onRefresh={() => { void refetchCustomerDetails(); void refetch(); }}
       />
     );
   }
+
+  const openCustomerDetails = (customer: CustomerTreatmentListItem) => {
+    if (openCustomerDetailsInPage) router.push(`/treatment-staff/customers/${customer.id}`);
+    else setSelectedCustomer(customer);
+  };
 
   return (
     <div className="space-y-6">
@@ -400,10 +425,10 @@ export default function TreatmentStaffManager({
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
                           <span className="font-medium text-gray-800">
-                            {(c.packages || []).length} treatment {(c.packages || []).length === 1 ? "package" : "packages"}
+                            {c.packages_count} treatment {c.packages_count === 1 ? "package" : "packages"}
                           </span>
                           <span className="text-xs text-teal-600">
-                            {(c.packages || []).map((pkg) => pkg.package_display || pkg.treatment_type_display || pkg.treatment_type).join(" · ") || "No packages"}
+                            {(c.packages || []).map((pkg) => `${pkg.package_display || pkg.treatment_type_display || pkg.treatment_type}${pkg.total_months ? ` (${pkg.total_months} mo)` : ""}`).join(" · ") || "No packages"}
                           </span>
                         </div>
                       </td>
@@ -422,7 +447,7 @@ export default function TreatmentStaffManager({
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => setSelectedCustomer(c)}
+                            onClick={() => openCustomerDetails(c)}
                             className="h-8 gap-1.5 text-xs text-teal-700 hover:text-teal-800 border-teal-200 bg-teal-50/50 hover:bg-teal-100"
                           >
                             <Eye className="w-3.5 h-3.5" /> View{" "}

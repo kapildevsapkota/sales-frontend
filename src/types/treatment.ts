@@ -105,6 +105,32 @@ export interface CustomerTreatment {
   updated_at: string;
 }
 
+export interface CustomerPackageSummary {
+  id: number;
+  treatment_type: TreatmentType;
+  treatment_type_display: string;
+  package?: PackageChoice | null;
+  package_display?: string | null;
+  total_months?: number;
+}
+
+export interface CustomerTreatmentListItem {
+  id: number;
+  name: string;
+  phone_number: string;
+  date: string;
+  age?: number | null;
+  franchise?: number | null;
+  franchise_details?: FranchiseDetails | null;
+  packages_count: number;
+  packages: CustomerPackageSummary[];
+  calculated_total_amount: number;
+  total_paid: number;
+  due_amount: number;
+  payment_status: 'Paid' | 'Partial' | 'Pending' | 'Free';
+  created_at: string;
+}
+
 export interface CreatePackagePayload {
   treatment_type: TreatmentType;
   package?: PackageChoice;
