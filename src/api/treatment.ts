@@ -23,6 +23,12 @@ import type {
   CreateComplaintPayload,
   UpdateComplaintPayload,
 } from "@/types/complaint";
+import type {
+  CustomerReview,
+  CustomerReviewFilters,
+  CreateCustomerReviewPayload,
+  UpdateCustomerReviewPayload,
+} from "@/types/customerReview";
 
 export interface PaginatedResponse<T> {
   count: number;
@@ -270,4 +276,39 @@ export const updateComplaint = async (
 
 export const deleteComplaint = async (id: number): Promise<void> => {
   await api.delete(`/api/treatment/complaints/${id}/`);
+};
+
+export const getCustomerReviews = async (
+  filters?: CustomerReviewFilters,
+): Promise<PaginatedResponse<CustomerReview>> => {
+  const params = Object.fromEntries(
+    Object.entries(filters || {}).filter(([, value]) => value !== undefined && value !== ""),
+  );
+  const { data } = await api.get<PaginatedResponse<CustomerReview> | CustomerReview[]>(
+    "/api/treatment/reviews/",
+    { params },
+  );
+  if (Array.isArray(data)) {
+    return { count: data.length, next: null, previous: null, results: data };
+  }
+  return data;
+};
+
+export const createCustomerReview = async (
+  payload: CreateCustomerReviewPayload,
+): Promise<CustomerReview> => {
+  const { data } = await api.post<CustomerReview>("/api/treatment/reviews/", payload);
+  return data;
+};
+
+export const updateCustomerReview = async (
+  id: number,
+  payload: UpdateCustomerReviewPayload,
+): Promise<CustomerReview> => {
+  const { data } = await api.patch<CustomerReview>(`/api/treatment/reviews/${id}/`, payload);
+  return data;
+};
+
+export const deleteCustomerReview = async (id: number): Promise<void> => {
+  await api.delete(`/api/treatment/reviews/${id}/`);
 };
