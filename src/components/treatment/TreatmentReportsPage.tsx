@@ -70,7 +70,7 @@ export default function TreatmentReportsPage({
         search: search.trim() || undefined,
         date_gte: startDate || undefined,
         date_lte: endDate || undefined,
-        ordering: "-date,-created_at",
+        ordering: "-total_amount",
         page,
       }),
   });
@@ -262,11 +262,11 @@ export default function TreatmentReportsPage({
                   <th className="px-3 py-3.5">OH</th>
                   <th className="px-3 py-3.5">FS</th>
                   <th className="px-3 py-3.5">OTS</th>
-                  <th className="px-3 py-3.5">Regular</th>
-                  <th className="px-3 py-3.5">New</th>
-                  <th className="px-3 py-3.5">Total Cust</th>
-                  <th className="px-4 py-3.5">Today Amt</th>
-                  <th className="px-4 py-3.5">Total Amt</th>
+                  <th className="px-3 py-3.5">Regular Customer</th>
+                  <th className="px-3 py-3.5">New Customer</th>
+                  <th className="px-3 py-3.5">Total Customer</th>
+                  <th className="px-4 py-3.5">Today Amount</th>
+                  <th className="px-4 py-3.5">Total Amount</th>
                   <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>

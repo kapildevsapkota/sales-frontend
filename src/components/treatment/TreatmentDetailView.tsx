@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { CustomerTreatment, TreatmentPackage, TreatmentType, PackageChoice, PaymentMethod, CreatePackagePayload, UpdateTreatmentPackagePayload } from "@/types/treatment";
 import { useQueryClient } from "@tanstack/react-query";
-import { createComplaint, createCustomerReview, createTreatmentPackage, updateTreatmentPackage } from "@/api/treatment";
+import { createComplaint, createCustomerReview, createTreatmentPackage, toggleCustomerUseReview, updateTreatmentPackage } from "@/api/treatment";
 import { PeriodicImageUploader } from "./PeriodicImageUploader";
 import CustomerComplaintsSection from "./CustomerComplaintsSection";
 import CustomerReviewsSection from "./CustomerReviewsSection";
@@ -51,6 +51,7 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
   const [reviewDate, setReviewDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [reviewText, setReviewText] = useState("");
   const [isSavingReview, setIsSavingReview] = useState(false);
+  const [isTogglingReview, setIsTogglingReview] = useState(false);
   const [isPackageEditOpen, setIsPackageEditOpen] = useState(false);
   const [editingPackage, setEditingPackage] = useState<TreatmentPackage | null>(null);
   const [packageEditMode, setPackageEditMode] = useState<"extend" | "update">("extend");
@@ -177,10 +178,37 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
     }
   };
 
+  const handleToggleUseReview = async () => {
+    setIsTogglingReview(true);
+    try {
+      await toggleCustomerUseReview(customer.id, !customer.use_review);
+      toast.success(`Use Review ${!customer.use_review ? "enabled" : "disabled"}.`);
+      onRefresh();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || "Could not update Use Review.");
+    } finally {
+      setIsTogglingReview(false);
+    }
+  };
+
   return <div className="space-y-6">
     <div className="flex flex-col justify-between gap-4 border-b pb-4 sm:flex-row sm:items-center">
       <div className="flex items-center gap-3"><Button variant="ghost" size="icon" onClick={onBack} className="rounded-full"><ArrowLeft className="h-5 w-5" /></Button><div><h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">{customer.name} {statusBadge(customer.payment_status)}</h1><p className="text-xs text-gray-500">Customer #{customer.id} · Registered {customer.date || new Date(customer.created_at).toLocaleDateString()}</p></div></div>
       <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="outline"
+          onClick={handleToggleUseReview}
+          disabled={isTogglingReview}
+          className={`flex-1 cursor-pointer sm:flex-none ${
+            customer.use_review
+              ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+              : "border-gray-200 text-gray-600 hover:bg-gray-100"
+          }`}
+        >
+          {isTogglingReview
+            ? "Updating..."
+            : `Use Review: ${customer.use_review ? "Enabled" : "Disabled"}`}
+        </Button>
         <Button variant="outline" onClick={() => setIsComplaintModalOpen(true)} className="flex-1 cursor-pointer sm:flex-none">Add Complaint</Button>
         <Button variant="outline" onClick={() => setIsReviewModalOpen(true)} className="flex-1 cursor-pointer sm:flex-none">Add Review</Button>
         <Button onClick={() => setIsPackageModalOpen(true)} className="flex-1 cursor-pointer gap-2 bg-teal-600 text-white hover:bg-teal-700 sm:flex-none"><PlusCircle className="h-4 w-4" /> Add Package</Button>

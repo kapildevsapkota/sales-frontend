@@ -81,6 +81,16 @@ export const getCustomerTreatmentById = async (id: number): Promise<CustomerTrea
   return data;
 };
 
+export const toggleCustomerUseReview = async (
+  id: number,
+  use_review: boolean,
+): Promise<CustomerTreatment> => {
+  const { data } = await api.patch<CustomerTreatment>(`/api/treatment/customers/${id}/`, {
+    use_review,
+  });
+  return data;
+};
+
 export const createCustomerTreatment = async (
   payload: CreateCustomerPayload,
 ): Promise<CustomerTreatment> => {

@@ -92,6 +92,7 @@ export default function TreatmentStaffManager({
   const [selectedPackage, setSelectedPackage] = useState<string>("all");
   const [selectedPaymentMethod, setSelectedPaymentMethod] =
     useState<string>("all");
+  const [useReviewFilter, setUseReviewFilter] = useState<string>("all");
   const [franchise, setFranchise] = useState("");
   const [serviceBy, setServiceBy] = useState("");
   const [ordering, setOrdering] = useState<"created_at" | "-created_at" | "name" | "-name">("-created_at");
@@ -106,6 +107,12 @@ export default function TreatmentStaffManager({
     package: selectedPackage !== "all" ? selectedPackage : undefined,
     payment_method:
       selectedPaymentMethod !== "all" ? selectedPaymentMethod : undefined,
+    use_review:
+      useReviewFilter === "true"
+        ? true
+        : useReviewFilter === "false"
+          ? false
+          : undefined,
     start_date: dateRange?.from ? dateRange.from.toISOString() : undefined,
     end_date: dateRange?.to ? dateRange.to.toISOString() : undefined,
     franchise: franchise || undefined,
@@ -345,6 +352,22 @@ export default function TreatmentStaffManager({
             {/* Payment, date, ownership, and ordering filters */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {/* Payment Method Filter */}
+              <Select
+                value={useReviewFilter}
+                onValueChange={(val) => {
+                  setUseReviewFilter(val);
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="bg-white">
+                  <SelectValue placeholder="Use Review" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Use Review</SelectItem>
+                  <SelectItem value="true">Use Review: Yes</SelectItem>
+                  <SelectItem value="false">Use Review: No</SelectItem>
+                </SelectContent>
+              </Select>
               <Select
                 value={selectedPaymentMethod}
                 onValueChange={(val) => {

@@ -168,6 +168,7 @@ export interface CustomerTreatment {
   hair_condition?: string | null;
   medical_condition?: string | null;
   alopecia_case?: string | null;
+  use_review?: boolean;
   calculated_total_amount: number;
   total_paid: number;
   due_amount: number;
