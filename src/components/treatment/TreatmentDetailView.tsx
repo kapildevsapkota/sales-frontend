@@ -194,21 +194,26 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
   return <div className="space-y-6">
     <div className="flex flex-col justify-between gap-4 border-b pb-4 sm:flex-row sm:items-center">
       <div className="flex items-center gap-3"><Button variant="ghost" size="icon" onClick={onBack} className="rounded-full"><ArrowLeft className="h-5 w-5" /></Button><div><h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">{customer.name} {statusBadge(customer.payment_status)}</h1><p className="text-xs text-gray-500">Customer #{customer.id} · Registered {customer.date || new Date(customer.created_at).toLocaleDateString()}</p></div></div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="outline"
-          onClick={handleToggleUseReview}
-          disabled={isTogglingReview}
-          className={`flex-1 cursor-pointer sm:flex-none ${
-            customer.use_review
-              ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-              : "border-gray-200 text-gray-600 hover:bg-gray-100"
-          }`}
-        >
-          {isTogglingReview
-            ? "Updating..."
-            : `Use Review: ${customer.use_review ? "Enabled" : "Disabled"}`}
-        </Button>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-1.5">
+          <span className="text-sm font-medium text-gray-700">Use Review</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={Boolean(customer.use_review)}
+            onClick={handleToggleUseReview}
+            disabled={isTogglingReview}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 disabled:opacity-50 ${
+              customer.use_review ? "bg-emerald-600" : "bg-gray-300"
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                customer.use_review ? "translate-x-6" : "translate-x-1"
+              }`}
+            />
+          </button>
+        </div>
         <Button variant="outline" onClick={() => setIsComplaintModalOpen(true)} className="flex-1 cursor-pointer sm:flex-none">Add Complaint</Button>
         <Button variant="outline" onClick={() => setIsReviewModalOpen(true)} className="flex-1 cursor-pointer sm:flex-none">Add Review</Button>
         <Button onClick={() => setIsPackageModalOpen(true)} className="flex-1 cursor-pointer gap-2 bg-teal-600 text-white hover:bg-teal-700 sm:flex-none"><PlusCircle className="h-4 w-4" /> Add Package</Button>
