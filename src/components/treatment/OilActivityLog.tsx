@@ -47,13 +47,13 @@ export default function OilActivityLog({ isOpen, onClose }: OilActivityLogProps)
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/30 transition-opacity"
+          className="fixed inset-0 z-40 !mt-0 bg-black/30 transition-opacity"
           onClick={onClose}
         />
       )}
       <div
         className={cn(
-          "fixed inset-y-0 right-0 z-50 w-96 max-w-full overflow-y-auto bg-white shadow-xl transition-transform duration-300 ease-in-out",
+          "fixed inset-y-0 right-0 z-50 !mt-0 w-96 max-w-full overflow-y-auto bg-white shadow-lg transition-transform duration-300 ease-in-out",
           isOpen ? "translate-x-0" : "translate-x-full",
         )}
       >
@@ -135,7 +135,7 @@ export default function OilActivityLog({ isOpen, onClose }: OilActivityLogProps)
               No oil activity logs found{selectedDate ? ` for ${selectedDate}` : ""}.
             </p>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-5">
               {logs.map((log) => {
                 const qty = Number(log.quantity_ml);
                 const isDirectEdit = log.remarks?.startsWith("Inventory edited directly");
@@ -143,7 +143,7 @@ export default function OilActivityLog({ isOpen, onClose }: OilActivityLogProps)
                 const actionLabel = log.action_display || log.action || "Used";
                 const isUpdated = log.action === "updated";
                 return (
-                  <div key={log.id} className="border-b pb-4">
+                  <div key={log.id} className="border-b border-gray-200 pb-5">
                     <div className="flex items-start justify-between gap-2">
                       <span className="font-medium text-gray-900">
                         {log.customer_name || "Treatment Oil"}
@@ -152,7 +152,7 @@ export default function OilActivityLog({ isOpen, onClose }: OilActivityLogProps)
                         {new Date(log.created_at).toLocaleString()}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm">
+                    <p className="mt-2 text-sm leading-relaxed">
                       <span
                         className={cn(
                           "font-medium",
@@ -175,7 +175,7 @@ export default function OilActivityLog({ isOpen, onClose }: OilActivityLogProps)
                         <span className="text-gray-600"> — {log.remarks}</span>
                       )}
                     </p>
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="mt-2 text-xs text-gray-500">
                       By:{" "}
                       {log.used_by_details?.full_name ||
                         log.used_by_details?.username ||
