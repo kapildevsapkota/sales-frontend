@@ -398,6 +398,7 @@ export default function TreatmentStaffManager({
               <table className="w-full text-left text-sm text-gray-600">
                 <thead className="bg-slate-50 text-xs font-semibold text-gray-500 uppercase tracking-wider border-b">
                   <tr>
+                    <th className="px-6 py-3.5">Date</th>
                     <th className="px-6 py-3.5">Customer</th>
                     <th className="px-6 py-3.5">Treatment Type</th>
                     <th className="px-6 py-3.5">Total / Paid</th>
@@ -418,6 +419,16 @@ export default function TreatmentStaffManager({
                       }
                       className="cursor-pointer hover:bg-slate-50/80 transition-colors"
                     >
+                      <td className="whitespace-nowrap px-6 py-4 text-xs text-gray-600">
+                        <div className="flex flex-col">
+                          <span className="font-medium text-gray-900">
+                            {new Date(c.created_at).toLocaleDateString()}
+                          </span>
+                          <span className="text-gray-500">
+                            {new Date(c.created_at).toLocaleTimeString()}
+                          </span>
+                        </div>
+                      </td>
                       <td className="px-6 py-4 font-medium text-gray-900">
                         <div className="flex flex-col">
                           <span className="font-semibold text-gray-900">
@@ -427,7 +438,9 @@ export default function TreatmentStaffManager({
                             <Phone className="w-3 h-3 text-gray-400" />
                             {c.phone_number}
                           </span>
-                          <span className="mt-0.5 text-xs text-gray-400">{c.date || "—"} · {c.age ? `${c.age} yrs` : "Age —"} · {c.franchise_details?.short_form || "No franchise"}</span>
+                          <span className="mt-0.5 text-xs text-gray-500">
+                            By: {c.service_by_name || "—"}
+                          </span>
                         </div>
                       </td>
                       <td className="px-6 py-4">

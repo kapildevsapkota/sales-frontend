@@ -97,8 +97,7 @@ export default function CustomerComplaintsSection({
   return (
     <Card className="border-gray-200 shadow-sm">
       <CardHeader className="flex flex-col gap-3 space-y-0 pb-3 sm:flex-row sm:items-center sm:justify-between">
-        <CardTitle className="flex items-center gap-2 text-base font-semibold">
-          <MessageSquareWarning className="h-5 w-5 text-amber-600" />
+        <CardTitle className="text-base font-semibold">
           Complaints
         </CardTitle>
         {onAddComplaint && (
@@ -128,25 +127,29 @@ export default function CustomerComplaintsSection({
             {complaints.map((item) => (
               <div
                 key={item.id}
-                className="rounded-lg border border-gray-200 bg-white p-3.5 text-sm"
+                className="rounded-lg border border-gray-200 bg-slate-50/40 p-4 text-sm"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-xs text-gray-500">
                     By:{" "}
-                    {item.created_by_details?.full_name ||
-                      item.created_by_details?.username ||
-                      "—"}
+                    <span className="font-medium text-gray-700">
+                      {item.created_by_details?.full_name ||
+                        item.created_by_details?.username ||
+                        "—"}
+                    </span>
                     {" · "}
                     {new Date(item.created_at).toLocaleString()}
                     {item.resolved_by_details && (
                       <>
                         {" · Resolved by: "}
-                        {item.resolved_by_details.full_name ||
-                          item.resolved_by_details.username}
+                        <span className="font-medium text-gray-700">
+                          {item.resolved_by_details.full_name ||
+                            item.resolved_by_details.username}
+                        </span>
                       </>
                     )}
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-2 sm:justify-end">
                     <select
                       value={item.status}
                       disabled={updateStatusMutation.isPending}
@@ -156,7 +159,7 @@ export default function CustomerComplaintsSection({
                           status: e.target.value as ComplaintStatus,
                         })
                       }
-                      className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_BADGES[item.status]}`}
+                      className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium ${STATUS_BADGES[item.status]}`}
                     >
                       <option value="pending">Pending</option>
                       <option value="in_progress">In Progress</option>
@@ -167,14 +170,14 @@ export default function CustomerComplaintsSection({
                       type="button"
                       onClick={() => deleteMutation.mutate(item.id)}
                       disabled={deleteMutation.isPending}
-                      className="cursor-pointer rounded p-1 text-gray-400 hover:bg-rose-50 hover:text-rose-600"
+                      className="cursor-pointer rounded p-1.5 text-gray-400 hover:bg-rose-50 hover:text-rose-600"
                       title="Delete complaint"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
-                <p className="mt-2 text-gray-700">{item.comment}</p>
+                <p className="mt-2.5 break-words leading-relaxed text-gray-800">{item.comment}</p>
               </div>
             ))}
           </div>
