@@ -1,16 +1,15 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { deleteTreatmentImage, updateTreatmentImage, uploadDayProgressImage } from "@/api/treatment";
+import { updateTreatmentImage, uploadDayProgressImage } from "@/api/treatment";
 import { CustomerTreatment, TreatmentImage, TreatmentPackage } from "@/types/treatment";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { Calendar, Upload, Camera, Loader2, CheckCircle2, Trash2, Droplets, X, Save, Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { Calendar, Upload, Camera, Loader2, CheckCircle2, Droplets, X, Save, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 
 const PERIODIC_DAYS = [1, 4, 8, 12, 16, 20, 24, 28, 32];
 
@@ -27,24 +26,32 @@ const getApiErrorMessage = (error: any) => {
   return error?.message || "The request could not be completed.";
 };
 
+const formatUpdatedAt = (value: string) => new Date(value).toLocaleString("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
 export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPackage, onUpdate }) => {
   const [selectedDay, setSelectedDay] = useState<number>(1);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const previewUrlsRef = useRef<string[]>([]);
-  const [oilQuantityUsed, setOilQuantityUsed] = useState("0");
+  const [oilQuantityUsed, setOilQuantityUsed] = useState("");
   const [isUploading, setIsUploading] = useState(false);
-  const [hasSavedSession, setHasSavedSession] = useState(false);
+  const [savedSessionDays, setSavedSessionDays] = useState<number[]>([]);
   const [busySessionId, setBusySessionId] = useState<number | null>(null);
   const [oilDrafts, setOilDrafts] = useState<Record<number, string>>({});
+  const [removedFileIds, setRemovedFileIds] = useState<number[]>([]);
   const [sessionFileDrafts, setSessionFileDrafts] = useState<Record<number, { file: File; url: string }[]>>({});
   const sessionPreviewUrlsRef = useRef<Record<number, string[]>>({});
-  const [isNewSessionOpen, setIsNewSessionOpen] = useState(false);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraSessionId, setCameraSessionId] = useState<number | null>(null);
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
-  const [deleteSessionId, setDeleteSessionId] = useState<number | null>(null);
   const cameraVideoRef = useRef<HTMLVideoElement>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
 
@@ -140,8 +147,10 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPack
         return;
       }
       const photo = new File([blob], `treatment-day-${selectedDay}-${Date.now()}.jpg`, { type: "image/jpeg" });
-      appendSelectedFiles([photo]);
+      if (cameraSessionId !== null) handleAdditionalSessionFiles(cameraSessionId, [photo]);
+      else appendSelectedFiles([photo]);
       setIsCameraOpen(false);
+      setCameraSessionId(null);
     }, "image/jpeg", 0.92);
   };
 
@@ -181,6 +190,10 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPack
       toast.error("Select at least one photo for this session.");
       return;
     }
+    if (!oilQuantityUsed.trim()) {
+      toast.error("Enter the oil quantity used in milliliters.");
+      return;
+    }
     const oilAmount = Number(oilQuantityUsed);
     if (!Number.isFinite(oilAmount) || oilAmount < 0) {
       toast.error("Enter a valid oil quantity in milliliters.");
@@ -190,10 +203,9 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPack
     try {
       await uploadDayProgressImage(treatmentPackage.id, selectedDay, selectedFiles, oilAmount);
       toast.success(`Day ${selectedDay} session saved with ${selectedFiles.length} photo${selectedFiles.length === 1 ? "" : "s"}.`);
-      setHasSavedSession(true);
+      setSavedSessionDays((days) => days.includes(selectedDay) ? days : [...days, selectedDay]);
       clearSelection();
-      setOilQuantityUsed("0");
-      setIsNewSessionOpen(false);
+      setOilQuantityUsed("");
       onUpdate?.();
     } catch (error: any) {
       toast.error(getApiErrorMessage(error));
@@ -231,27 +243,11 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPack
   };
 
   const removeSessionFile = async (session: TreatmentImage, fileId: number) => {
-    if (!confirm("Remove this photo from the session?")) return;
     setBusySessionId(session.id);
     try {
       await updateTreatmentImage(session.id, { delete_files: [fileId] });
+      setRemovedFileIds((ids) => ids.includes(fileId) ? ids : [...ids, fileId]);
       toast.success("Photo removed.");
-      onUpdate?.();
-    } catch (error: any) {
-      toast.error(getApiErrorMessage(error));
-    } finally {
-      setBusySessionId(null);
-    }
-  };
-
-  const removeSession = async (sessionId: number) => {
-    setBusySessionId(sessionId);
-    try {
-      await deleteTreatmentImage(sessionId);
-      clearAdditionalSessionFiles(sessionId);
-      if (selectedDaySessions.length === 1) setHasSavedSession(false);
-      setDeleteSessionId(null);
-      toast.success("Session deleted and oil usage restored.");
       onUpdate?.();
     } catch (error: any) {
       toast.error(getApiErrorMessage(error));
@@ -266,12 +262,9 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPack
   }
 
   const selectedDaySessions = sessionsByDay[selectedDay] || [];
-  const selectedDayGallery = selectedDaySessions.flatMap((session) => (session.files || []).map((file) => ({ file, sessionId: session.id })));
+  const selectedDayGallery = selectedDaySessions.flatMap((session) => (session.files || []).filter((file) => !removedFileIds.includes(file.id)).map((file) => ({ file, sessionId: session.id })));
   const currentGalleryIndex = galleryIndex === null ? 0 : Math.max(0, Math.min(galleryIndex, selectedDayGallery.length - 1));
   const currentGalleryItem = selectedDayGallery[currentGalleryIndex];
-  const sessionPendingDeletion = deleteSessionId === null
-    ? null
-    : selectedDaySessions.find((session) => session.id === deleteSessionId) || null;
   const uploadedCount = (day: number) => (sessionsByDay[day] || []).reduce((count, session) => count + (session.files?.length || 0), 0);
 
   const moveGallery = (direction: -1 | 1) => {
@@ -292,7 +285,7 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPack
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-9">
             {PERIODIC_DAYS.map((day) => {
               const count = uploadedCount(day);
-              return <button key={day} type="button" onClick={() => { setSelectedDay(day); setGalleryIndex(null); setIsNewSessionOpen(false); setHasSavedSession(false); clearSelection(); setOilQuantityUsed("0"); }} className={`flex flex-col items-center justify-center rounded-xl border p-2.5 text-center transition ${selectedDay === day ? "border-teal-600 bg-teal-50/80 font-bold text-teal-700 ring-2 ring-teal-500/20 shadow-sm" : count ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100/70" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}`}>
+              return <button key={day} type="button" onClick={() => { setSelectedDay(day); setGalleryIndex(null); clearSelection(); setOilQuantityUsed(""); }} className={`flex flex-col items-center justify-center rounded-xl border p-2.5 text-center transition ${selectedDay === day ? "border-teal-600 bg-teal-50/80 font-bold text-teal-700 ring-2 ring-teal-500/20 shadow-sm" : count ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100/70" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}`}>
                 <span className="text-sm">Day {day}</span>
                 {count ? <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-200/70 px-1.5 py-0.5 text-[10px] font-medium text-emerald-900"><CheckCircle2 className="h-2.5 w-2.5" />{count} photo{count === 1 ? "" : "s"}</span> : <span className="mt-1 text-[10px] text-gray-400">No photos</span>}
               </button>;
@@ -301,27 +294,27 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPack
         </div>
 
         <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold text-gray-900">Day {selectedDay} sessions</h3><p className="text-xs text-gray-500">{selectedDaySessions.length} session{selectedDaySessions.length === 1 ? "" : "s"} recorded</p></div>{selectedDaySessions.length > 0 && <Button type="button" variant="outline" size="sm" onClick={() => { if (isNewSessionOpen) { clearSelection(); setOilQuantityUsed("0"); } setIsNewSessionOpen((open) => !open); }} className="gap-1.5"><Plus className="h-4 w-4" />{isNewSessionOpen ? "Cancel new session" : "New session"}</Button>}</div>
+          {selectedDaySessions.length > 0 && <h3 className="font-semibold text-gray-900">Day {selectedDay} session</h3>}
           {selectedDaySessions.length > 0 && <div className="space-y-4">{selectedDaySessions.map((session) => {
               const draftFiles = sessionFileDrafts[session.id] || [];
             const oilDraft = oilDrafts[session.id] ?? session.oil_quantity_used ?? "0";
             const hasChanges = draftFiles.length > 0 || Number(oilDraft) !== Number(session.oil_quantity_used || 0);
             return <Card key={session.id} className="bg-slate-50/70"><CardContent className="space-y-4 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-medium text-gray-900">Session #{session.id}</p><p className="text-xs text-gray-500">{new Date(session.created_at).toLocaleString()} · {session.files?.length || 0} photos</p></div><Button type="button" variant="outline" size="sm" disabled={busySessionId === session.id} onClick={() => setDeleteSessionId(session.id)} className="gap-1.5 text-rose-600"><Trash2 className="h-3.5 w-3.5" /> Delete session</Button></div>
+              <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-gray-500">Updated {formatUpdatedAt(session.updated_at || session.created_at)} · {(session.files || []).filter((file) => !removedFileIds.includes(file.id)).length} photos</p></div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-                <div className="space-y-2"><Label htmlFor={`oil-used-${session.id}`} className="flex items-center gap-1.5"><Droplets className="h-4 w-4 text-teal-600" /> Oil used (ml)</Label><Input id={`oil-used-${session.id}`} type="number" min="0" step="0.01" value={oilDraft} onChange={(event) => setOilDrafts((current) => ({ ...current, [session.id]: event.target.value }))} /><label className="flex cursor-pointer items-center gap-2 rounded-md border bg-white px-3 py-2 text-xs font-medium text-gray-700"><Upload className="h-3.5 w-3.5 text-teal-600" /> Add more photos<input type="file" accept="image/*" multiple className="sr-only" onChange={(event) => { handleAdditionalSessionFiles(session.id, Array.from(event.target.files || [])); event.currentTarget.value = ""; }} /></label>{draftFiles.length > 0 && <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-3">{draftFiles.map((item, index) => <div key={`${item.file.name}-${index}`} className="relative overflow-hidden rounded-lg border bg-slate-100"><img src={item.url} alt={`New photo preview ${index + 1}`} className="h-28 w-full object-contain" /><Button type="button" variant="destructive" size="icon" aria-label="Remove selected photo" onClick={() => removeAdditionalSessionFile(session.id, index)} className="absolute right-1 top-1 h-6 w-6"><X className="h-3 w-3" /></Button></div>)}</div>}</div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(session.files || []).map((file) => { const photoIndex = selectedDayGallery.findIndex((item) => item.file.id === file.id); return <div key={file.id} className="group relative overflow-hidden rounded-lg border bg-slate-100"><button type="button" onClick={() => setGalleryIndex(photoIndex)} aria-label={`View Day ${selectedDay} photo`} className="flex h-32 w-full items-center justify-center p-1"><img src={file.image} alt={`Day ${selectedDay} session photo`} className="max-h-full max-w-full object-contain" /></button><Button type="button" variant="destructive" size="icon" aria-label="Remove photo" disabled={busySessionId === session.id} onClick={() => removeSessionFile(session, file.id)} className="absolute right-1 top-1 h-7 w-7 opacity-90"><X className="h-3.5 w-3.5" /></Button></div>; })}{!session.files?.length && <p className="col-span-full self-center text-sm text-gray-500">No photos in this session.</p>}</div>
+                <div className="space-y-2"><Label htmlFor={`oil-used-${session.id}`} className="flex items-center gap-1.5"><Droplets className="h-4 w-4 text-teal-600" /> Oil used (ml)</Label><Input id={`oil-used-${session.id}`} type="number" min="0" step="0.01" value={oilDraft} onChange={(event) => setOilDrafts((current) => ({ ...current, [session.id]: event.target.value }))} /><div className="grid grid-cols-1 gap-2 sm:grid-cols-2"><label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"><Upload className="h-3.5 w-3.5 text-teal-600" /> Upload photos<input type="file" accept="image/*" multiple className="sr-only" onChange={(event) => { handleAdditionalSessionFiles(session.id, Array.from(event.target.files || [])); event.currentTarget.value = ""; }} /></label><Button type="button" variant="outline" size="sm" disabled={busySessionId === session.id} onClick={() => { setCameraSessionId(session.id); setIsCameraOpen(true); }} className="gap-2 border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100"><Camera className="h-3.5 w-3.5" /> Take photo</Button></div>{draftFiles.length > 0 && <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-3">{draftFiles.map((item, index) => <div key={`${item.file.name}-${index}`} className="relative overflow-hidden rounded-lg border bg-slate-100"><img src={item.url} alt={`New photo preview ${index + 1}`} className="h-28 w-full object-contain" /><Button type="button" variant="destructive" size="icon" aria-label="Remove selected photo" onClick={() => removeAdditionalSessionFile(session.id, index)} className="absolute right-1 top-1 h-6 w-6"><X className="h-3 w-3" /></Button></div>)}</div>}</div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(session.files || []).filter((file) => !removedFileIds.includes(file.id)).map((file) => { const photoIndex = selectedDayGallery.findIndex((item) => item.file.id === file.id); return <div key={file.id} className="overflow-hidden rounded-lg border bg-slate-100"><button type="button" onClick={() => setGalleryIndex(photoIndex)} aria-label={`View Day ${selectedDay} photo`} className="flex h-32 w-full items-center justify-center p-1"><img src={file.image} alt={`Day ${selectedDay} session photo`} className="max-h-full max-w-full object-contain" /></button><Button type="button" variant="ghost" size="sm" disabled={busySessionId === session.id} onClick={() => removeSessionFile(session, file.id)} className="w-full gap-1.5 rounded-none border-t bg-white text-rose-600 hover:bg-rose-50 hover:text-rose-700"><Trash2 className="h-3.5 w-3.5" /> Remove photo</Button></div>; })}{!session.files?.some((file) => !removedFileIds.includes(file.id)) && <p className="col-span-full self-center text-sm text-gray-500">No photos in this session.</p>}</div>
               </div>
               <div className="flex justify-end"><Button type="button" size="sm" disabled={!hasChanges || busySessionId === session.id} onClick={() => saveSessionChanges(session)} className="gap-2 bg-teal-600 text-white">{busySessionId === session.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save session changes</Button></div>
             </CardContent></Card>;
           })}</div>}
         </section>
 
-        {(isNewSessionOpen || (selectedDaySessions.length === 0 && !hasSavedSession)) && <section className="space-y-4 rounded-xl border border-dashed bg-white p-4 sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold text-gray-900">Add Day {selectedDay} session</h3><p className="text-xs text-gray-500">Choose photos or take a photo, then record oil used.</p></div>{selectedDaySessions.length > 0 && <Button type="button" variant="ghost" size="sm" onClick={() => { setIsNewSessionOpen(false); clearSelection(); setOilQuantityUsed("0"); }}>Cancel</Button>}</div>
+        {selectedDaySessions.length === 0 && !savedSessionDays.includes(selectedDay) && <section className="space-y-4 rounded-xl border border-dashed bg-white p-4 sm:p-5">
+          <div><h3 className="font-semibold text-gray-900">Add Day {selectedDay} session</h3><p className="text-xs text-gray-500">Choose photos or take a photo, then record oil used.</p></div>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,2fr)_minmax(220px,1fr)]">
-            <div className="space-y-3"><Label>Session photos</Label><div className="grid grid-cols-1 gap-2 sm:grid-cols-2"><label htmlFor="choose-session-images" className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md border bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"><Upload className="h-4 w-4 text-teal-600" />Choose photos{selectedFiles.length > 0 ? ` · ${selectedFiles.length} selected` : ""}<input id="choose-session-images" type="file" accept="image/*" multiple className="sr-only" onChange={handleNewFiles} /></label><Button type="button" variant="outline" onClick={() => setIsCameraOpen(true)} className="h-10 gap-2 border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100"><Camera className="h-4 w-4" />Take photo</Button></div>{selectedFiles.length > 0 && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{previewUrls.map((url, index) => <div key={`${selectedFiles[index]?.name}-${index}`} className="relative overflow-hidden rounded-lg border bg-slate-100"><img src={url} alt={`Selected photo ${index + 1}`} className="h-24 w-full object-contain" /><Button type="button" variant="destructive" size="icon" aria-label="Remove selected photo" onClick={() => removeSelectedFile(index)} className="absolute right-1 top-1 h-6 w-6"><X className="h-3 w-3" /></Button></div>)}</div>}</div>
-            <div className="flex flex-col gap-4"><div className="space-y-2"><Label htmlFor="new-session-oil" className="flex items-center gap-1.5"><Droplets className="h-4 w-4 text-teal-600" /> Oil used (ml)</Label><Input id="new-session-oil" type="number" min="0" step="0.01" value={oilQuantityUsed} onChange={(event) => setOilQuantityUsed(event.target.value)} /><p className="text-xs text-gray-500">This amount will be deducted from franchise oil inventory.</p></div><Button type="button" disabled={!selectedFiles.length || isUploading} onClick={handleUpload} className="mt-auto w-full gap-2 bg-teal-600 text-white">{isUploading ? <><Loader2 className="h-4 w-4 animate-spin" />Saving session...</> : <><Save className="h-4 w-4" />Save session</>}</Button></div>
+            <div className="space-y-3"><Label>Session photos</Label><div className="grid grid-cols-1 gap-2 sm:grid-cols-2"><label htmlFor="choose-session-images" className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md border bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"><Upload className="h-4 w-4 text-teal-600" />Choose photos{selectedFiles.length > 0 ? ` · ${selectedFiles.length} selected` : ""}<input id="choose-session-images" type="file" accept="image/*" multiple className="sr-only" onChange={handleNewFiles} /></label><Button type="button" variant="outline" onClick={() => { setCameraSessionId(null); setIsCameraOpen(true); }} className="h-10 gap-2 border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100"><Camera className="h-4 w-4" />Take photo</Button></div>{selectedFiles.length > 0 && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{previewUrls.map((url, index) => <div key={`${selectedFiles[index]?.name}-${index}`} className="relative overflow-hidden rounded-lg border bg-slate-100"><img src={url} alt={`Selected photo ${index + 1}`} className="h-24 w-full object-contain" /><Button type="button" variant="destructive" size="icon" aria-label="Remove selected photo" onClick={() => removeSelectedFile(index)} className="absolute right-1 top-1 h-6 w-6"><X className="h-3 w-3" /></Button></div>)}</div>}</div>
+            <div className="flex flex-col gap-4"><div className="space-y-2"><Label htmlFor="new-session-oil" className="flex items-center gap-1.5"><Droplets className="h-4 w-4 text-teal-600" /> Oil used (ml) <span className="text-rose-600">*</span></Label><Input id="new-session-oil" type="number" min="0" step="0.01" required value={oilQuantityUsed} onChange={(event) => setOilQuantityUsed(event.target.value)} /><p className="text-xs text-gray-500">Required. This amount will be deducted from franchise oil inventory.</p></div><Button type="button" disabled={!selectedFiles.length || !oilQuantityUsed.trim() || isUploading} onClick={handleUpload} className="mt-auto w-full gap-2 bg-teal-600 text-white">{isUploading ? <><Loader2 className="h-4 w-4 animate-spin" />Saving session...</> : <><Save className="h-4 w-4" />Save session</>}</Button></div>
           </div>
           {selectedFiles.length === 0 && <p className="text-xs text-gray-500">No photos selected yet.</p>}
         </section>}
@@ -329,7 +322,7 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPack
       </CardContent>
     </Card>
 
-    <Dialog open={isCameraOpen} onOpenChange={setIsCameraOpen}>
+    <Dialog open={isCameraOpen} onOpenChange={(open) => { setIsCameraOpen(open); if (!open) setCameraSessionId(null); }}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>Take a session photo</DialogTitle>
@@ -358,29 +351,6 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPack
       </DialogContent>
     </Dialog>
 
-    <AlertDialog open={deleteSessionId !== null} onOpenChange={(open) => { if (!open && busySessionId === null) setDeleteSessionId(null); }}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete this session?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This will permanently remove {sessionPendingDeletion?.files?.length || 0} photo{sessionPendingDeletion?.files?.length === 1 ? "" : "s"} from this session and restore {Number(sessionPendingDeletion?.oil_quantity_used || 0).toFixed(2)} ml of oil to the franchise inventory.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={busySessionId !== null}>Keep session</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-rose-600 hover:bg-rose-700"
-            disabled={busySessionId !== null}
-            onClick={(event) => {
-              event.preventDefault();
-              if (deleteSessionId !== null) void removeSession(deleteSessionId);
-            }}
-          >
-            {busySessionId === deleteSessionId ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Deleting...</> : "Delete session"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
     </>
   );
 };
