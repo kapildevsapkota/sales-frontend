@@ -11,7 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Droplets, Loader2, PackagePlus, RefreshCw } from "lucide-react";
+import { Droplets, History, Loader2, PackagePlus, RefreshCw } from "lucide-react";
+import OilActivityLog from "./OilActivityLog";
 
 interface FranchiseOption {
   id: number;
@@ -36,6 +37,7 @@ export default function TreatmentOilInventoryPage({ allowFranchiseSelection = fa
   const [selectedFranchise, setSelectedFranchise] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAddStockOpen, setIsAddStockOpen] = useState(false);
+  const [isActivityLogOpen, setIsActivityLogOpen] = useState(false);
   const { data: franchises = [], isLoading: franchisesLoading, error: franchisesError } = useQuery({
     queryKey: ["treatment_oil_franchises"],
     queryFn: async () => {
@@ -102,7 +104,7 @@ export default function TreatmentOilInventoryPage({ allowFranchiseSelection = fa
   return <div className="space-y-6">
     <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
       <div><h1 className="text-2xl font-bold tracking-tight text-gray-900">Oil Inventory</h1><p className="text-sm text-gray-500">View franchise oil balances and record restocks in milliliters.</p></div>
-      <div className="flex gap-2"><Button type="button" variant="outline" onClick={refresh} className="gap-2"><RefreshCw className="h-4 w-4" />Refresh</Button><Button type="button" onClick={() => setIsAddStockOpen(true)} className="gap-2 bg-teal-600 text-white hover:bg-teal-700"><PackagePlus className="h-4 w-4" />Add oil stock</Button></div>
+      <div className="flex gap-2"><Button type="button" variant="outline" onClick={refresh} className="gap-2"><RefreshCw className="h-4 w-4" />Refresh</Button><Button type="button" variant="outline" onClick={() => setIsActivityLogOpen(true)} className="gap-2"><History className="h-4 w-4" />Oil Activity Log</Button><Button type="button" onClick={() => setIsAddStockOpen(true)} className="gap-2 bg-teal-600 text-white hover:bg-teal-700"><PackagePlus className="h-4 w-4" />Add oil stock</Button></div>
     </div>
 
     <Dialog open={isAddStockOpen} onOpenChange={setIsAddStockOpen}>
@@ -128,5 +130,7 @@ export default function TreatmentOilInventoryPage({ allowFranchiseSelection = fa
     <Card className="border-gray-200 shadow-sm"><CardHeader><CardTitle>Restock history</CardTitle><CardDescription>Oil additions recorded for your franchise.</CardDescription></CardHeader><CardContent>
       {historyLoading ? <div className="flex items-center gap-2 py-6 text-sm text-gray-500"><Loader2 className="h-4 w-4 animate-spin" />Loading restock history...</div> : historyError ? <p className="py-4 text-sm text-rose-600">{getErrorMessage(historyError)}</p> : sortedHistory.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b bg-slate-50 text-xs uppercase text-gray-500"><tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Franchise</th><th className="px-4 py-3">Quantity added</th><th className="px-4 py-3">Added by</th><th className="px-4 py-3">Remarks</th></tr></thead><tbody className="divide-y">{sortedHistory.map((stock) => <tr key={stock.id}><td className="whitespace-nowrap px-4 py-3">{new Date(stock.created_at).toLocaleString()}</td><td className="px-4 py-3">{stock.franchise_details?.name || `#${stock.franchise}`}</td><td className="whitespace-nowrap px-4 py-3 font-semibold text-teal-700">+{Number(stock.quantity_ml).toLocaleString()} ml</td><td className="px-4 py-3">{stock.added_by_details?.full_name || stock.added_by_details?.username || "—"}</td><td className="px-4 py-3 text-gray-500">{stock.remarks || "—"}</td></tr>)}</tbody></table></div> : <p className="py-6 text-center text-sm text-gray-500">No oil restocks recorded yet.</p>}
     </CardContent></Card>
+
+    <OilActivityLog isOpen={isActivityLogOpen} onClose={() => setIsActivityLogOpen(false)} />
   </div>;
 }

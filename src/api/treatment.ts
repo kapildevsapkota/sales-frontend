@@ -9,6 +9,8 @@ import {
   TreatmentOilStock,
   TreatmentOilStockFilters,
   TreatmentOilStockPayload,
+  TreatmentOilUsageLog,
+  TreatmentOilUsageLogFilters,
   PaymentRecord,
   CreateCustomerPayload,
   CreatePackagePayload,
@@ -202,4 +204,20 @@ export const updateTreatmentOilStock = async (
 
 export const deleteTreatmentOilStock = async (stockId: number): Promise<void> => {
   await api.delete(`/api/treatment/oil-stocks/${stockId}/`);
+};
+
+export const getTreatmentOilUsageLogs = async (
+  filters?: TreatmentOilUsageLogFilters,
+): Promise<PaginatedResponse<TreatmentOilUsageLog>> => {
+  const params = Object.fromEntries(
+    Object.entries(filters || {}).filter(([, value]) => value !== undefined && value !== ""),
+  );
+  const { data } = await api.get<PaginatedResponse<TreatmentOilUsageLog> | TreatmentOilUsageLog[]>(
+    "/api/treatment/oil-usage-logs/",
+    { params },
+  );
+  if (Array.isArray(data)) {
+    return { count: data.length, next: null, previous: null, results: data };
+  }
+  return data;
 };

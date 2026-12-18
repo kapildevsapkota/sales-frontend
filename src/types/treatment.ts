@@ -83,6 +83,33 @@ export interface TreatmentOilStockFilters {
   ordering?: "created_at" | "-created_at" | "quantity_ml" | "-quantity_ml";
 }
 
+export interface TreatmentOilUsageLog {
+  id: number;
+  franchise: number;
+  franchise_details?: FranchiseDetails | null;
+  customer_treatment?: number | null;
+  customer_name?: string | null;
+  treatment_package?: number | null;
+  treatment_image?: number | null;
+  quantity_ml: string;
+  used_by?: number | null;
+  used_by_details?: ServiceByUser | null;
+  remarks?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TreatmentOilUsageLogFilters {
+  franchise?: number | string;
+  used_by?: number | string;
+  customer_treatment?: number | string;
+  treatment_package?: number | string;
+  start_date?: string;
+  end_date?: string;
+  ordering?: "created_at" | "-created_at" | "quantity_ml" | "-quantity_ml";
+  page?: number;
+}
+
 export interface PaymentRecord {
   id: number;
   customer_treatment: number;
