@@ -178,6 +178,17 @@ export const getTreatmentOilInventory = async (franchise?: number | string): Pro
   return asList(data);
 };
 
+export const updateTreatmentOilInventory = async (
+  inventoryId: number,
+  payload: { quantity_ml: number },
+): Promise<TreatmentOilInventory> => {
+  const { data } = await api.patch<TreatmentOilInventory>(
+    `/api/treatment/oil-inventory/${inventoryId}/`,
+    payload,
+  );
+  return data;
+};
+
 export const getTreatmentOilStocks = async (filters?: TreatmentOilStockFilters): Promise<TreatmentOilStock[]> => {
   const params = Object.fromEntries(
     Object.entries(filters || {}).filter(([, value]) => value !== undefined && value !== ""),

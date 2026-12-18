@@ -7,9 +7,18 @@ interface LowQuantityItem {
   status: "critical" | "low";
 }
 
+interface LowOilItem {
+  franchise_id: number;
+  franchise_name: string;
+  quantity_ml: number;
+  status: "critical" | "low";
+}
+
 interface BasicInventoryResponse {
   low_quantity_items: LowQuantityItem[];
   total_low_items: number;
+  low_oil_items?: LowOilItem[];
+  total_low_oil_items?: number;
 }
 
 interface SuperAdminInventoryResponse {
@@ -61,7 +70,9 @@ export const InventoryBanner: React.FC<{ id?: string }> = ({ id }) => {
 
   // Handle basic response (non-superadmin)
   if (!isSuperAdminResponse(data)) {
-    if (data.total_low_items === 0) return null;
+    const totalIssues =
+      (data.total_low_items || 0) + (data.total_low_oil_items || 0);
+    if (totalIssues === 0) return null;
 
     return (
       <div className="rounded-md border border-yellow-400 bg-yellow-50 p-4 mb-4 shadow-sm">
@@ -69,8 +80,8 @@ export const InventoryBanner: React.FC<{ id?: string }> = ({ id }) => {
           <span className="text-xl">⚠️</span>
           <div>
             <h2 className="font-semibold text-base text-yellow-900">
-              Inventory Alert: {data.total_low_items} item
-              {data.total_low_items > 1 ? "s" : ""} low in stock!
+              Inventory Alert: {totalIssues} item
+              {totalIssues > 1 ? "s" : ""} low in stock!
             </h2>
             <ul className="mt-2 ml-4 list-disc text-sm text-yellow-800">
               {(data.low_quantity_items || []).map((item) => (
@@ -87,6 +98,20 @@ export const InventoryBanner: React.FC<{ id?: string }> = ({ id }) => {
                     {item.quantity}
                   </span>{" "}
                   left ({item.status})
+                </li>
+              ))}
+              {(data.low_oil_items || []).map((item) => (
+                <li
+                  key={`oil-${item.franchise_id}`}
+                  className={
+                    item.status === "critical"
+                      ? "font-semibold text-red-700"
+                      : "text-yellow-700"
+                  }
+                >
+                  Open Oil: {"    "}
+                  <span className="font-mono">{item.quantity_ml} ml</span> left (
+                  {item.status})
                 </li>
               ))}
             </ul>
@@ -112,7 +137,10 @@ export const InventoryBanner: React.FC<{ id?: string }> = ({ id }) => {
   ];
 
   const sectionsWithIssues = sections.filter(
-    (section) => section.data.total_low_items > 0
+    (section) =>
+      (section.data.total_low_items || 0) +
+      (section.data.total_low_oil_items || 0) >
+      0
   );
 
   if (sectionsWithIssues.length === 0) return null;

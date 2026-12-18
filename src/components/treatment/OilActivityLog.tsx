@@ -138,7 +138,8 @@ export default function OilActivityLog({ isOpen, onClose }: OilActivityLogProps)
             <div className="space-y-4">
               {logs.map((log) => {
                 const qty = Number(log.quantity_ml);
-                const isReturned = qty < 0;
+                const isDirectEdit = log.remarks?.startsWith("Inventory edited directly");
+                const isAdded = isDirectEdit ? qty > 0 : qty < 0;
                 const actionLabel = log.action_display || log.action || "Used";
                 const isUpdated = log.action === "updated";
                 return (
@@ -163,15 +164,15 @@ export default function OilActivityLog({ isOpen, onClose }: OilActivityLogProps)
                       <span
                         className={cn(
                           "font-semibold",
-                          isReturned ? "text-emerald-600" : "text-rose-600",
+                          isAdded ? "text-emerald-600" : "text-rose-600",
                         )}
                       >
-                        {isReturned
+                        {isAdded
                           ? `+${Math.abs(qty).toLocaleString()} ml`
-                          : `-${qty.toLocaleString()} ml`}
+                          : `-${Math.abs(qty).toLocaleString()} ml`}
                       </span>
                       {log.remarks && (
-                        <span className="text-gray-600"> ({log.remarks})</span>
+                        <span className="text-gray-600"> — {log.remarks}</span>
                       )}
                     </p>
                     <p className="mt-1 text-xs text-gray-500">
