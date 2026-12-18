@@ -50,15 +50,15 @@ export default function UseInventoryPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const { data: rawMaterials, error: rawError, isLoading: rawLoading, mutate: mutateRaw } = useSWR<FactoryInventory>(
-        "https://usual-terminal-cradle-rabbit.trycloudflare.com/api/sales/factory-inventory/?status=raw_material",
+        "https://prince-determines-few-differ.trycloudflare.com/api/sales/factory-inventory/?status=raw_material",
         fetcher
     );
     const { data: bottles, error: bottlesError, isLoading: bottlesLoading, mutate: mutateBottles } = useSWR<FactoryInventory>(
-        "https://usual-terminal-cradle-rabbit.trycloudflare.com/api/sales/factory-inventory/?status=bottles",
+        "https://prince-determines-few-differ.trycloudflare.com/api/sales/factory-inventory/?status=bottles",
         fetcher
     );
     const { data: stickers, error: stickersError, isLoading: stickersLoading, mutate: mutateStickers } = useSWR<FactoryInventory>(
-        "https://usual-terminal-cradle-rabbit.trycloudflare.com/api/sales/factory-inventory/?status=stickers",
+        "https://prince-determines-few-differ.trycloudflare.com/api/sales/factory-inventory/?status=stickers",
         fetcher
     );
 

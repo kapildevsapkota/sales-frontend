@@ -70,7 +70,7 @@ const AddProduct: React.FC<AddProductProps> = ({ onClose, status }) => {
       try {
         // Fetch products
         const productsResponse = await fetch(
-          `https://usual-terminal-cradle-rabbit.trycloudflare.com/api/sales/all-products/?status=${status}&&page_size=33`,
+          `https://prince-determines-few-differ.trycloudflare.com/api/sales/all-products/?status=${status}&&page_size=33`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
@@ -116,7 +116,7 @@ const AddProduct: React.FC<AddProductProps> = ({ onClose, status }) => {
     try {
       const productId = Number.parseInt(values.product);
       const response = await fetch(
-        "https://usual-terminal-cradle-rabbit.trycloudflare.com/api/sales/inventory/",
+        "https://prince-determines-few-differ.trycloudflare.com/api/sales/inventory/",
         {
           method: "POST",
           headers: {
@@ -136,7 +136,7 @@ const AddProduct: React.FC<AddProductProps> = ({ onClose, status }) => {
       }
 
       // Invalidate the cache for the relevant inventory
-      mutate(`https://usual-terminal-cradle-rabbit.trycloudflare.com/api/sales/factory-inventory/?status=${status}`);
+      mutate(`https://prince-determines-few-differ.trycloudflare.com/api/sales/factory-inventory/?status=${status}`);
 
       toast({
         title: "Success",

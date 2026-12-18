@@ -61,7 +61,7 @@ export default function InventoryRequestList() {
     const [page, setPage] = useState(1);
 
     const { data, error, isLoading } = useSWR<PaginatedResponse<InventoryRequest>>(
-        `https://usual-terminal-cradle-rabbit.trycloudflare.com/api/sales/inventory-request/?page=${page}`,
+        `https://prince-determines-few-differ.trycloudflare.com/api/sales/inventory-request/?page=${page}`,
         fetcher
     );
 
@@ -71,7 +71,7 @@ export default function InventoryRequestList() {
             const response = await api.patch(`/api/sales/inventory-request/${id}/`, { status });
             if (response.status === 200) {
                 toast.success(`Request ${status.toLowerCase()} successfully`);
-                mutate(`https://usual-terminal-cradle-rabbit.trycloudflare.com/api/sales/inventory-request/?page=${page}`);
+                mutate(`https://prince-determines-few-differ.trycloudflare.com/api/sales/inventory-request/?page=${page}`);
             }
         } catch (error) {
             console.error("Status update error:", error);

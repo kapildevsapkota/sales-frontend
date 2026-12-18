@@ -22,7 +22,7 @@ export function TopProducts({ id }: { id?: string }) {
       try {
         const token = localStorage.getItem("accessToken");
         const response = await fetch(
-          `https://usual-terminal-cradle-rabbit.trycloudflare.com/api/sales/top-products/?filter=${timeRange} ${id ? `&franchise=${id}` : ""
+          `https://prince-determines-few-differ.trycloudflare.com/api/sales/top-products/?filter=${timeRange} ${id ? `&franchise=${id}` : ""
           }`,
           {
             headers: {

@@ -57,12 +57,12 @@ const StockManagement = () => {
   const [selectedProductLog, setSelectedProductLog] =
     useState<InventoryItem | null>(null);
   const handleProductAdded = () => {
-    mutate("https://usual-terminal-cradle-rabbit.trycloudflare.com/api/sales/franchise-inventory/");
+    mutate("https://prince-determines-few-differ.trycloudflare.com/api/sales/franchise-inventory/");
   };
 
   // Use SWR to fetch data
   const { data, error } = useSWR<InventoryData>(
-    "https://usual-terminal-cradle-rabbit.trycloudflare.com/api/sales/franchise-inventory/",
+    "https://prince-determines-few-differ.trycloudflare.com/api/sales/franchise-inventory/",
     fetcher,
   );
 
@@ -77,7 +77,7 @@ const StockManagement = () => {
   const handleSaveEdit = async (product: InventoryItem) => {
     const accessToken = localStorage.getItem("accessToken");
     const response = await fetch(
-      `https://usual-terminal-cradle-rabbit.trycloudflare.com/api/sales/inventory/${product.id}/`,
+      `https://prince-determines-few-differ.trycloudflare.com/api/sales/inventory/${product.id}/`,
       {
         method: "PATCH",
         headers: {
@@ -92,7 +92,7 @@ const StockManagement = () => {
 
     if (response.ok) {
       // Revalidate the data to reflect changes immediately
-      mutate("https://usual-terminal-cradle-rabbit.trycloudflare.com/api/sales/franchise-inventory/");
+      mutate("https://prince-determines-few-differ.trycloudflare.com/api/sales/franchise-inventory/");
       setEditingProduct(null); // Close the editing modal
     }
   };

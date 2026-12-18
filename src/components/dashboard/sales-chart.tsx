@@ -33,7 +33,7 @@ export function SalesChart({
       try {
         const token = localStorage.getItem("accessToken"); // Get the access token from local storage
         const response = await fetch(
-          `https://usual-terminal-cradle-rabbit.trycloudflare.com/api/sales/revenue/?filter=${timeframe}${id ? `&franchise=${id}` : ""
+          `https://prince-determines-few-differ.trycloudflare.com/api/sales/revenue/?filter=${timeframe}${id ? `&franchise=${id}` : ""
           }`,
           {
             headers: {

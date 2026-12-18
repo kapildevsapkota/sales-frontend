@@ -73,7 +73,7 @@ export default function DispatchHistoryDialog() {
     const [page, setPage] = useState(1);
 
     const { data: requestsData, isLoading } = useSWR<PaginatedResponse<InventoryRequest>>(
-        `https://usual-terminal-cradle-rabbit.trycloudflare.com/api/sales/inventory-request/?page=${page}`,
+        `https://prince-determines-few-differ.trycloudflare.com/api/sales/inventory-request/?page=${page}`,
         fetcher
     );
 
