@@ -91,7 +91,7 @@ export default function TreatmentStaffManager({
     useState<string>("all");
   const [franchise, setFranchise] = useState("");
   const [serviceBy, setServiceBy] = useState("");
-  const [ordering, setOrdering] = useState("-created_at");
+  const [ordering, setOrdering] = useState<"created_at" | "-created_at" | "name" | "-name">("-created_at");
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
 
   const activeType =
@@ -351,7 +351,7 @@ export default function TreatmentStaffManager({
                 value={serviceBy}
                 onChange={(e) => { setServiceBy(e.target.value); setPage(1); }}
               />
-              <Select value={ordering} onValueChange={(value) => { setOrdering(value); setPage(1); }}>
+              <Select value={ordering} onValueChange={(value) => { setOrdering(value as typeof ordering); setPage(1); }}>
                 <SelectTrigger className="bg-white"><SelectValue placeholder="Sort customers" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="-created_at">Newest first</SelectItem>

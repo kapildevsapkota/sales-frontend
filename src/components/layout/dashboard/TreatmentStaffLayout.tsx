@@ -88,12 +88,7 @@ export default function TreatmentStaffLayout({
       href: "/treatment-staff/bottle-member",
       active: pathname.startsWith("/treatment-staff/bottle-member"),
     },
-    {
-      label: "Oil Inventory",
-      icon: Droplets,
-      href: "/treatment-staff/oil-inventory",
-      active: pathname.startsWith("/treatment-staff/oil-inventory"),
-    },
+
   ];
 
   return (

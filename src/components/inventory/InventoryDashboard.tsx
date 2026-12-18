@@ -7,6 +7,7 @@ import { MdStorefront } from "react-icons/md";
 import FactoryDashboard from "@/components/inventory/factory/FactoryDashboard";
 import ProductInventory from "@/components/inventory/distributor/ProductInventory";
 import StockManagement from "@/components/inventory/franchise/StockManagement";
+import TreatmentOilInventoryPage from "@/components/treatment/TreatmentOilInventoryPage";
 import { useAuth } from "@/contexts/AuthContext";
 import { Role } from "@/contexts/AuthContext";
 import ActivityLog from "./ActivityLog";
@@ -214,7 +215,10 @@ const InventoryDashboard = () => {
         (userRole === Role.SuperAdmin ||
           userRole === Role.Distributor ||
           userRole === Role.Packaging ||
-          userRole === Role.Franchise) && <StockManagement />}
+          userRole === Role.Franchise) && <>
+          <StockManagement />
+          {(userRole === Role.SuperAdmin || userRole === Role.Franchise) && <div className="mt-10 border-t border-gray-200 pt-8"><TreatmentOilInventoryPage allowFranchiseSelection={userRole === Role.SuperAdmin} /></div>}
+        </>}
 
       {/* Activity Log Side Sheet */}
       <ActivityLog
