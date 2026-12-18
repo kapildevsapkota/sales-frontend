@@ -24,11 +24,10 @@ import type {
   UpdateComplaintPayload,
 } from "@/types/complaint";
 import type {
-  CustomerReview,
-  CustomerReviewFilters,
-  CreateCustomerReviewPayload,
-  UpdateCustomerReviewPayload,
-} from "@/types/customerReview";
+  TreatmentFollowUp,
+  TreatmentFollowUpFilters,
+  PaginatedFollowUpsResponse,
+} from "@/types/followUp";
 
 export interface PaginatedResponse<T> {
   count: number;
@@ -311,4 +310,20 @@ export const updateCustomerReview = async (
 
 export const deleteCustomerReview = async (id: number): Promise<void> => {
   await api.delete(`/api/treatment/reviews/${id}/`);
+};
+
+export const getTreatmentFollowUps = async (
+  filters?: TreatmentFollowUpFilters,
+): Promise<PaginatedFollowUpsResponse> => {
+  const params = Object.fromEntries(
+    Object.entries(filters || {}).filter(([, value]) => value !== undefined && value !== ""),
+  );
+  const { data } = await api.get<PaginatedFollowUpsResponse | TreatmentFollowUp[]>(
+    "/api/treatment/follow-ups/",
+    { params },
+  );
+  if (Array.isArray(data)) {
+    return { count: data.length, next: null, previous: null, results: data };
+  }
+  return data;
 };

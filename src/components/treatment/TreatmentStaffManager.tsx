@@ -227,17 +227,32 @@ export default function TreatmentStaffManager({
             billing.
           </p>
         </div>
-        {!readOnly && (
+        <div className="flex flex-wrap items-center gap-2">
           <Button
-            onClick={() => {
-              setEditingCustomer(null);
-              setIsFormOpen(true);
-            }}
-            className="bg-teal-600 hover:bg-teal-700 text-white gap-2 shadow-sm"
+            variant="outline"
+            onClick={() =>
+              router.push(
+                pathname.startsWith("/admin/treatments")
+                  ? "/admin/treatments/follow-ups"
+                  : "/treatment-staff/follow-ups",
+              )
+            }
+            className="cursor-pointer gap-2"
           >
-            <Plus className="w-4 h-4" /> New Customer Treatment
+            Follow-Ups
           </Button>
-        )}
+          {!readOnly && (
+            <Button
+              onClick={() => {
+                setEditingCustomer(null);
+                setIsFormOpen(true);
+              }}
+              className="cursor-pointer bg-teal-600 hover:bg-teal-700 text-white gap-2 shadow-sm"
+            >
+              <Plus className="w-4 h-4" /> New Customer Treatment
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Filter and Search Controls */}
@@ -419,13 +434,17 @@ export default function TreatmentStaffManager({
                       }
                       className="cursor-pointer hover:bg-slate-50/80 transition-colors"
                     >
-                      <td className="whitespace-nowrap px-6 py-4 text-xs text-gray-600">
+                      <td className="whitespace-nowrap px-6 py-4 text-gray-900">
                         <div className="flex flex-col">
-                          <span className="font-medium text-gray-900">
+                          <span className="text-sm font-medium text-gray-900">
                             {new Date(c.created_at).toLocaleDateString()}
                           </span>
-                          <span className="text-gray-500">
-                            {new Date(c.created_at).toLocaleTimeString()}
+                          <span className="text-sm text-gray-900">
+                            {new Date(c.created_at).toLocaleTimeString([], {
+                              hour: "numeric",
+                              minute: "2-digit",
+                              hour12: true,
+                            })}
                           </span>
                         </div>
                       </td>

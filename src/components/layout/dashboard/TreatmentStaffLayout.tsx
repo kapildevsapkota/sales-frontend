@@ -88,6 +88,12 @@ export default function TreatmentStaffLayout({
       href: "/treatment-staff/bottle-member",
       active: pathname.startsWith("/treatment-staff/bottle-member"),
     },
+    {
+      label: "Follow-Ups",
+      icon: Wine,
+      href: "/treatment-staff/follow-ups",
+      active: pathname.startsWith("/treatment-staff/follow-ups"),
+    },
 
   ];
 
