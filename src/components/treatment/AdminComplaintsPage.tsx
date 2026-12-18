@@ -4,10 +4,17 @@ import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { deleteComplaint, getComplaints, updateComplaint } from "@/api/treatment";
-import type { ComplaintStatus } from "@/types/complaint";
+import type { Complaint, ComplaintStatus } from "@/types/complaint";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Loader2, Search, Trash2 } from "lucide-react";
 
@@ -24,6 +31,7 @@ export default function AdminComplaintsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<ComplaintStatus | "">("");
   const [page, setPage] = useState(1);
+  const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["complaints", { search, status: statusFilter, page }],
@@ -134,9 +142,7 @@ export default function AdminComplaintsPage() {
                 {complaints.map((item) => (
                   <tr
                     key={item.id}
-                    onClick={() =>
-                      router.push(`/treatment-admin/customers/${item.customer_treatment}`)
-                    }
+                    onClick={() => setSelectedComplaint(item)}
                     className="cursor-pointer transition-colors hover:bg-slate-50/80"
                   >
                     <td className="whitespace-nowrap px-6 py-4 text-xs text-gray-900">
@@ -152,9 +158,16 @@ export default function AdminComplaintsPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="font-semibold text-gray-900">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          router.push(`/treatment-admin/customers/${item.customer_treatment}`);
+                        }}
+                        className="cursor-pointer text-left font-semibold text-teal-700 hover:underline"
+                      >
                         {item.customer_name || `Customer #${item.customer_treatment}`}
-                      </div>
+                      </button>
                       <div className="text-xs text-gray-500">{item.customer_phone}</div>
                       <div className="text-xs text-gray-500">
                         By:{" "}
@@ -237,6 +250,40 @@ export default function AdminComplaintsPage() {
           )}
         </Card>
       )}
+
+      <Dialog
+        open={!!selectedComplaint}
+        onOpenChange={(open) => !open && setSelectedComplaint(null)}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Complaint Details</DialogTitle>
+            <DialogDescription>
+              {selectedComplaint?.customer_name ||
+                `Customer #${selectedComplaint?.customer_treatment}`}
+              {selectedComplaint?.franchise_details?.name
+                ? ` · ${selectedComplaint.franchise_details.name}`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          {selectedComplaint && (
+            <div className="space-y-3 text-sm">
+              <div className="rounded-lg border border-gray-200 bg-slate-50 p-3.5 leading-relaxed text-gray-800 whitespace-pre-wrap break-words">
+                {selectedComplaint.comment}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+                <span>
+                  By:{" "}
+                  {selectedComplaint.created_by_details?.full_name ||
+                    selectedComplaint.created_by_details?.username ||
+                    "—"}
+                </span>
+                <span>{new Date(selectedComplaint.created_at).toLocaleString()}</span>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
