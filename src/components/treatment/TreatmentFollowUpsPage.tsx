@@ -126,8 +126,11 @@ export default function TreatmentFollowUpsPage() {
             <table className="w-full text-left text-sm text-gray-600">
               <thead className="border-b bg-slate-50 text-xs font-semibold uppercase tracking-wider text-gray-500">
                 <tr>
+                  <th className="px-6 py-3.5">Date</th>
                   <th className="px-6 py-3.5">Customer</th>
                   <th className="px-6 py-3.5">Treatment Type</th>
+                  <th className="px-6 py-3.5">Total / Paid</th>
+                  <th className="px-6 py-3.5">Status</th>
                   <th className="px-6 py-3.5">Progress</th>
                   <th className="px-6 py-3.5">Follow-Up</th>
                 </tr>
@@ -139,6 +142,24 @@ export default function TreatmentFollowUpsPage() {
                     onClick={() => handleOpenCustomer(item.customer_id)}
                     className="cursor-pointer transition-colors hover:bg-slate-50/80"
                   >
+                    <td className="whitespace-nowrap px-6 py-4 text-gray-900">
+                      <div className="flex flex-col">
+                        <span className="text-sm font-medium text-gray-900">
+                          {item.customer?.created_at
+                            ? new Date(item.customer.created_at).toLocaleDateString()
+                            : item.start_date}
+                        </span>
+                        {item.customer?.created_at && (
+                          <span className="text-sm text-gray-900">
+                            {new Date(item.customer.created_at).toLocaleTimeString([], {
+                              hour: "numeric",
+                              minute: "2-digit",
+                              hour12: true,
+                            })}
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td className="px-6 py-4 font-medium text-gray-900">
                       <div className="flex flex-col">
                         <span className="font-semibold text-gray-900">
@@ -166,6 +187,32 @@ export default function TreatmentFollowUpsPage() {
                           </span>
                         )}
                       </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex flex-col">
+                        <span className="font-semibold text-gray-900">
+                          Rs. {(item.customer?.calculated_total_amount || 0).toLocaleString()}
+                        </span>
+                        <span className="text-xs text-emerald-600">
+                          Paid: Rs. {(item.customer?.total_paid || 0).toLocaleString()}
+                        </span>
+                        <span className="text-xs text-rose-600">
+                          Due: Rs. {(item.customer?.due_amount || 0).toLocaleString()}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                          item.customer?.payment_status === "Paid"
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                            : item.customer?.payment_status === "Partial"
+                              ? "border-amber-200 bg-amber-50 text-amber-700"
+                              : "border-rose-200 bg-rose-50 text-rose-700"
+                        }`}
+                      >
+                        {item.customer?.payment_status || "Pending"}
+                      </span>
                     </td>
                     <td className="px-6 py-4 text-xs text-gray-600">
                       <div>Current Day {item.current_day}</div>

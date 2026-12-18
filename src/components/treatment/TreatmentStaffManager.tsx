@@ -63,6 +63,7 @@ interface Props {
   title?: string;
   readOnly?: boolean;
   openCustomerDetailsInPage?: boolean;
+  showFranchiseColumn?: boolean;
 }
 
 export default function TreatmentStaffManager({
@@ -70,6 +71,7 @@ export default function TreatmentStaffManager({
   title = "Customer Treatments",
   readOnly = false,
   openCustomerDetailsInPage = true,
+  showFranchiseColumn = false,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -234,7 +236,9 @@ export default function TreatmentStaffManager({
               router.push(
                 pathname.startsWith("/admin/treatments")
                   ? "/admin/treatments/follow-ups"
-                  : "/treatment-staff/follow-ups",
+                  : pathname.startsWith("/treatment-admin")
+                    ? "/treatment-admin/follow-ups"
+                    : "/treatment-staff/follow-ups",
               )
             }
             className="cursor-pointer gap-2"
@@ -415,6 +419,9 @@ export default function TreatmentStaffManager({
                   <tr>
                     <th className="px-6 py-3.5">Date</th>
                     <th className="px-6 py-3.5">Customer</th>
+                    {showFranchiseColumn && (
+                      <th className="px-6 py-3.5">Franchise</th>
+                    )}
                     <th className="px-6 py-3.5">Treatment Type</th>
                     <th className="px-6 py-3.5">Total / Paid</th>
                     <th className="px-6 py-3.5">Status</th>
@@ -429,7 +436,9 @@ export default function TreatmentStaffManager({
                         router.push(
                           pathname.startsWith("/admin/treatments")
                             ? `/admin/treatments/${c.id}`
-                            : `/treatment-staff/customers/${c.id}`,
+                            : pathname.startsWith("/treatment-admin")
+                              ? `/treatment-admin/customers/${c.id}`
+                              : `/treatment-staff/customers/${c.id}`,
                         )
                       }
                       className="cursor-pointer hover:bg-slate-50/80 transition-colors"
@@ -462,6 +471,11 @@ export default function TreatmentStaffManager({
                           </span>
                         </div>
                       </td>
+                      {showFranchiseColumn && (
+                        <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-700">
+                          {c.franchise_details?.name || "—"}
+                        </td>
+                      )}
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
                           <span className="font-medium text-gray-800">
@@ -492,7 +506,9 @@ export default function TreatmentStaffManager({
                               router.push(
                                 pathname.startsWith("/admin/treatments")
                                   ? `/admin/treatments/${c.id}`
-                                  : `/treatment-staff/customers/${c.id}`,
+                                  : pathname.startsWith("/treatment-admin")
+                                    ? `/treatment-admin/customers/${c.id}`
+                                    : `/treatment-staff/customers/${c.id}`,
                               );
                             }}
                             className="h-8 cursor-pointer gap-1.5 text-xs text-teal-700 hover:text-teal-800 border-teal-200 bg-teal-50/50 hover:bg-teal-100"

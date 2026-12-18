@@ -26,6 +26,8 @@ export default function DashboardPage() {
         router.replace("/packaging/dashboard");
       } else if (user.role === Role.TreatmentStaff) {
         router.replace("/treatment-staff/dashboard");
+      } else if (user.role === Role.TreatmentAdmin) {
+        router.replace("/treatment-admin/dashboard");
       }
     }
   }, [isLoading, user, router]);
