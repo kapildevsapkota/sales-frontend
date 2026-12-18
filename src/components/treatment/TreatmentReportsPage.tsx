@@ -53,7 +53,10 @@ export default function TreatmentReportsPage({
 }: TreatmentReportsPageProps) {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
-  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(() => {
+    const today = new Date();
+    return { from: today, to: today };
+  });
   const [page, setPage] = useState(1);
 
   const startDate = toYmd(dateRange?.from);

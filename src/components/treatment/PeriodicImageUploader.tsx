@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getTreatmentOilInventory, updateTreatmentImage, uploadDayProgressImage } from "@/api/treatment";
 import { CustomerTreatment, TreatmentImage, TreatmentPackage } from "@/types/treatment";
@@ -41,6 +41,20 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPack
     queryKey: ["oil-inventory", customer.franchise ?? "current"],
     queryFn: () => getTreatmentOilInventory(customer.franchise ?? undefined),
   });
+  const periodicDays = useMemo(() => {
+    const maxUploadedDay = (treatmentPackage.images || []).reduce(
+      (max, img) => (img.day_number && img.day_number > max ? img.day_number : max),
+      0,
+    );
+    const targetMaxDay =
+      maxUploadedDay >= 32 ? Math.ceil((maxUploadedDay + 4) / 32) * 32 : 32;
+    const days = [1];
+    for (let d = 4; d <= targetMaxDay; d += 4) {
+      days.push(d);
+    }
+    return days;
+  }, [treatmentPackage.images]);
+
   const [selectedDay, setSelectedDay] = useState<number>(1);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
@@ -275,7 +289,7 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPack
         <div>
           <p className="mb-2 block text-xs font-semibold uppercase tracking-wider text-gray-500">Select day interval</p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-9">
-            {PERIODIC_DAYS.map((day) => {
+            {periodicDays.map((day) => {
               const count = uploadedCount(day);
               return <button key={day} type="button" onClick={() => { setSelectedDay(day); setGalleryIndex(null); clearSelection(); setOilQuantityUsed(""); }} className={`flex flex-col items-center justify-center rounded-xl border p-2.5 text-center transition ${selectedDay === day ? "border-teal-600 bg-teal-50/80 font-bold text-teal-700 ring-2 ring-teal-500/20 shadow-sm" : count ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100/70" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}`}>
                 <span className="text-sm">Day {day}</span>
