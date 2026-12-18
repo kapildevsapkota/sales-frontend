@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { CustomerTreatment, TreatmentPackage, TreatmentType, PackageChoice, PaymentMethod, CreatePackagePayload, UpdateTreatmentPackagePayload } from "@/types/treatment";
 import { createTreatmentPackage, updateTreatmentPackage } from "@/api/treatment";
 import { PeriodicImageUploader } from "./PeriodicImageUploader";
+import CustomerComplaintsSection from "./CustomerComplaintsSection";
 import { PaymentRecordForm } from "./PaymentRecordForm";
 import { CustomerTreatmentForm } from "./CustomerTreatmentForm";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -169,5 +170,10 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
       {newType === "free_service" ? <div className="space-y-1.5"><Label>Reason *</Label><Textarea value={newReason} onChange={(e) => setNewReason(e.target.value)} /></div> : <><div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><Label>Total amount (Rs.)</Label><Input type="number" min="0" step="0.01" value={newTotal} onChange={(e) => setNewTotal(e.target.value)} /></div><div className="space-y-1.5"><Label>Paid amount (Rs.)</Label><Input type="number" min="0" step="0.01" value={newPaid} onChange={(e) => setNewPaid(e.target.value)} /></div></div><div className="space-y-1.5"><Label>Payment method</Label><Select value={newMethod} onValueChange={(v: PaymentMethod) => setNewMethod(v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cash">Cash</SelectItem><SelectItem value="online">Online</SelectItem></SelectContent></Select></div></>}
       <div className="flex justify-end gap-2 border-t pt-4"><Button variant="outline" onClick={() => setIsPackageModalOpen(false)} disabled={isSavingPackage}>Cancel</Button><Button onClick={addPackage} disabled={isSavingPackage} className="bg-teal-600 text-white">{isSavingPackage ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Adding...</> : "Add package"}</Button></div>
     </div></DialogContent></Dialog>
+
+    <CustomerComplaintsSection
+      customerTreatmentId={customer.id}
+      franchiseId={customer.franchise}
+    />
   </div>;
 };

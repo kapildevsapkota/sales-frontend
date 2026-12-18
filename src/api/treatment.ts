@@ -17,6 +17,12 @@ import {
   UpdateTreatmentPackagePayload,
   RecordPaymentPayload,
 } from "@/types/treatment";
+import type {
+  Complaint,
+  ComplaintFilters,
+  CreateComplaintPayload,
+  UpdateComplaintPayload,
+} from "@/types/complaint";
 
 export interface PaginatedResponse<T> {
   count: number;
@@ -231,4 +237,37 @@ export const getTreatmentOilUsageLogs = async (
     return { count: data.length, next: null, previous: null, results: data };
   }
   return data;
+};
+
+export const getComplaints = async (
+  filters?: ComplaintFilters,
+): Promise<PaginatedResponse<Complaint>> => {
+  const params = Object.fromEntries(
+    Object.entries(filters || {}).filter(([, value]) => value !== undefined && value !== ""),
+  );
+  const { data } = await api.get<PaginatedResponse<Complaint> | Complaint[]>(
+    "/api/treatment/complaints/",
+    { params },
+  );
+  if (Array.isArray(data)) {
+    return { count: data.length, next: null, previous: null, results: data };
+  }
+  return data;
+};
+
+export const createComplaint = async (payload: CreateComplaintPayload): Promise<Complaint> => {
+  const { data } = await api.post<Complaint>("/api/treatment/complaints/", payload);
+  return data;
+};
+
+export const updateComplaint = async (
+  id: number,
+  payload: UpdateComplaintPayload,
+): Promise<Complaint> => {
+  const { data } = await api.patch<Complaint>(`/api/treatment/complaints/${id}/`, payload);
+  return data;
+};
+
+export const deleteComplaint = async (id: number): Promise<void> => {
+  await api.delete(`/api/treatment/complaints/${id}/`);
 };
