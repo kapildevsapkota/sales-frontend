@@ -140,27 +140,6 @@ export const updateTreatmentImage = async (
   imageSessionId: number,
   payload: UpdateTreatmentImagePayload,
 ): Promise<TreatmentImage> => {
-  if (payload.delete_files?.length && payload.oil_quantity_used === undefined && !payload.uploaded_images?.length) {
-    try {
-      const { data } = await api.patch<TreatmentImage>(`/api/treatment/images/${imageSessionId}/`, {
-        delete_files: payload.delete_files,
-      });
-      const filesWereRemoved = !data.files || payload.delete_files.every(
-        (fileId) => !data.files.some((file) => file.id === fileId),
-      );
-      if (filesWereRemoved) return data;
-    } catch {
-      // Some API deployments only parse delete_files from multipart form data.
-    }
-
-    const formData = new FormData();
-    formData.append("delete_files", JSON.stringify(payload.delete_files));
-    const { data } = await api.patch<TreatmentImage>(`/api/treatment/images/${imageSessionId}/`, formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
-    return data;
-  }
-
   const formData = new FormData();
   if (payload.oil_quantity_used !== undefined) formData.append("oil_quantity_used", String(payload.oil_quantity_used));
   payload.uploaded_images?.forEach((file) => formData.append("uploaded_images", file));
