@@ -28,6 +28,11 @@ import type {
   TreatmentFollowUpFilters,
   PaginatedFollowUpsResponse,
 } from "@/types/followUp";
+import type {
+  TreatmentReport,
+  TreatmentReportFilters,
+  TreatmentReportPayload,
+} from "@/types/treatmentReport";
 
 export interface PaginatedResponse<T> {
   count: number;
@@ -326,4 +331,65 @@ export const getTreatmentFollowUps = async (
     return { count: data.length, next: null, previous: null, results: data };
   }
   return data;
+};
+
+export const getTreatmentReports = async (
+  filters?: TreatmentReportFilters,
+): Promise<PaginatedResponse<TreatmentReport>> => {
+  const params = Object.fromEntries(
+    Object.entries(filters || {}).filter(([, value]) => value !== undefined && value !== ""),
+  );
+  const { data } = await api.get<PaginatedResponse<TreatmentReport> | TreatmentReport[]>(
+    "/api/treatment/reports/",
+    { params },
+  );
+  if (Array.isArray(data)) {
+    return { count: data.length, next: null, previous: null, results: data };
+  }
+  return data;
+};
+
+export const createTreatmentReport = async (
+  payload: TreatmentReportPayload,
+): Promise<TreatmentReport> => {
+  const { data } = await api.post<TreatmentReport>("/api/treatment/reports/", payload);
+  return data;
+};
+
+export const updateTreatmentReport = async (
+  id: number,
+  payload: Partial<TreatmentReportPayload>,
+): Promise<TreatmentReport> => {
+  const { data } = await api.patch<TreatmentReport>(`/api/treatment/reports/${id}/`, payload);
+  return data;
+};
+
+export const deleteTreatmentReport = async (id: number): Promise<void> => {
+  await api.delete(`/api/treatment/reports/${id}/`);
+};
+
+export const downloadTreatmentReport = async (params?: {
+  start_date?: string;
+  end_date?: string;
+  franchise?: number;
+}): Promise<void> => {
+  const cleanParams = Object.fromEntries(
+    Object.entries(params || {}).filter(([, value]) => value !== undefined && value !== ""),
+  );
+  const response = await api.get("/api/treatment/reports/download/", {
+    params: cleanParams,
+    responseType: "blob",
+  });
+  const contentDisposition = response.headers["content-disposition"] as string | undefined;
+  const match = contentDisposition?.match(/filename="(.+?)"/);
+  const filename = match?.[1] || "treatment_report.xlsx";
+
+  const url = window.URL.createObjectURL(new Blob([response.data]));
+  const link = document.createElement("a");
+  link.href = url;
+  link.setAttribute("download", filename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
 };

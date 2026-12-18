@@ -235,6 +235,21 @@ export default function TreatmentStaffManager({
             onClick={() =>
               router.push(
                 pathname.startsWith("/admin/treatments")
+                  ? "/admin/treatments/reports"
+                  : pathname.startsWith("/treatment-admin")
+                    ? "/treatment-admin/reports"
+                    : "/admin/treatments/reports",
+              )
+            }
+            className="cursor-pointer gap-2"
+          >
+            Reports
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() =>
+              router.push(
+                pathname.startsWith("/admin/treatments")
                   ? "/admin/treatments/follow-ups"
                   : pathname.startsWith("/treatment-admin")
                     ? "/treatment-admin/follow-ups"

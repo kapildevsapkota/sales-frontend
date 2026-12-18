@@ -71,6 +71,11 @@ export default function TreatmentAdminLayout({
       href: "/treatment-admin/follow-ups",
       active: pathname.startsWith("/treatment-admin/follow-ups"),
     },
+    {
+      label: "Reports",
+      href: "/treatment-admin/reports",
+      active: pathname.startsWith("/treatment-admin/reports"),
+    },
   ];
 
   return (
