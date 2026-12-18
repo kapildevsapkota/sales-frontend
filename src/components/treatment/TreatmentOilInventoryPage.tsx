@@ -57,11 +57,12 @@ export default function TreatmentOilInventoryPage({ allowFranchiseSelection = fa
 
   const addOilStock = async (event: React.FormEvent) => {
     event.preventDefault();
-    const amount = Number(quantity);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      toast.error("Enter a quantity greater than 0 ml.");
+    const liters = Number(quantity);
+    if (!Number.isFinite(liters) || liters <= 0) {
+      toast.error("Enter a quantity greater than 0 L.");
       return;
     }
+    const amountMl = Math.round(liters * 1000 * 100) / 100;
     if (allowFranchiseSelection && !selectedFranchise) {
       toast.error("Select a franchise for this restock.");
       return;
@@ -69,11 +70,11 @@ export default function TreatmentOilInventoryPage({ allowFranchiseSelection = fa
     setIsSubmitting(true);
     try {
       await createTreatmentOilStock({
-        quantity_ml: amount,
+        quantity_ml: amountMl,
         remarks: remarks.trim() || undefined,
         ...(allowFranchiseSelection ? { franchise: Number(selectedFranchise) } : {}),
       });
-      toast.success(`${amount.toLocaleString()} ml added to oil inventory.`);
+      toast.success(`${liters.toLocaleString()} L (${amountMl.toLocaleString()} ml) added to oil inventory.`);
       setQuantity("");
       setRemarks("");
       setIsAddStockOpen(false);
@@ -112,7 +113,7 @@ export default function TreatmentOilInventoryPage({ allowFranchiseSelection = fa
         <DialogHeader><DialogTitle>Add oil stock</DialogTitle></DialogHeader>
         <form onSubmit={addOilStock} className="space-y-4">
           {allowFranchiseSelection && <div className="space-y-1.5"><Label htmlFor="oil-stock-franchise">Franchise *</Label><select id="oil-stock-franchise" required value={selectedFranchise} onChange={(event) => setSelectedFranchise(event.target.value)} disabled={franchisesLoading || franchises.length === 0} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option value="">{franchisesLoading ? "Loading franchises..." : "Select a franchise"}</option>{franchises.map((franchise) => <option key={franchise.id} value={franchise.id}>{franchise.name}{franchise.short_form ? ` (${franchise.short_form})` : ""}</option>)}</select>{franchisesError && <p className="text-xs text-rose-600">{getErrorMessage(franchisesError)}</p>}</div>}
-          <div className="space-y-1.5"><Label htmlFor="oil-stock-quantity">Quantity (ml) *</Label><Input id="oil-stock-quantity" type="number" min="0.01" step="0.01" required value={quantity} onChange={(event) => setQuantity(event.target.value)} placeholder="e.g. 1000" /></div>
+          <div className="space-y-1.5"><Label htmlFor="oil-stock-quantity">Quantity (L) *</Label><Input id="oil-stock-quantity" type="number" min="0.001" step="0.001" required value={quantity} onChange={(event) => setQuantity(event.target.value)} placeholder="e.g. 1" />{Number(quantity) > 0 && <p className="text-xs font-medium text-teal-700">= {(Math.round(Number(quantity) * 1000 * 100) / 100).toLocaleString()} ml</p>}</div>
           <div className="space-y-1.5"><Label htmlFor="oil-stock-remarks">Remarks</Label><Textarea id="oil-stock-remarks" rows={3} value={remarks} onChange={(event) => setRemarks(event.target.value)} placeholder="e.g. Monthly oil restock" /></div>
           <Button type="submit" disabled={isSubmitting || (allowFranchiseSelection && (!selectedFranchise || franchisesLoading || franchises.length === 0))} className="w-full gap-2 bg-teal-600 text-white hover:bg-teal-700">{isSubmitting ? <><Loader2 className="h-4 w-4 animate-spin" />Adding stock...</> : <><PackagePlus className="h-4 w-4" />Add stock</>}</Button>
         </form>

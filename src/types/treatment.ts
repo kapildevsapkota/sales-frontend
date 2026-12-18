@@ -87,6 +87,8 @@ export interface TreatmentOilUsageLog {
   id: number;
   franchise: number;
   franchise_details?: FranchiseDetails | null;
+  action?: string;
+  action_display?: string;
   customer_treatment?: number | null;
   customer_name?: string | null;
   treatment_package?: number | null;

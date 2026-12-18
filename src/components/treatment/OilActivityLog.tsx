@@ -135,43 +135,54 @@ export default function OilActivityLog({ isOpen, onClose }: OilActivityLogProps)
               No oil activity logs found{selectedDate ? ` for ${selectedDate}` : ""}.
             </p>
           ) : (
-            <div className="space-y-3">
-              {logs.map((log) => (
-                <div
-                  key={log.id}
-                  className="rounded-lg border border-gray-200 bg-slate-50/60 p-3 text-sm"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="font-semibold text-rose-600">
-                      -{Number(log.quantity_ml).toLocaleString()} ml
-                    </span>
-                    <span className="text-xs text-gray-500">
-                      {new Date(log.created_at).toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 space-y-0.5 text-xs text-gray-600">
-                    {log.customer_name && (
-                      <p>
-                        <span className="font-medium text-gray-700">Customer:</span>{" "}
-                        {log.customer_name}
-                      </p>
-                    )}
-                    <p>
-                      <span className="font-medium text-gray-700">Used by:</span>{" "}
+            <div className="space-y-4">
+              {logs.map((log) => {
+                const qty = Number(log.quantity_ml);
+                const isReturned = qty < 0;
+                const actionLabel = log.action_display || log.action || "Used";
+                const isUpdated = log.action === "updated";
+                return (
+                  <div key={log.id} className="border-b pb-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-medium text-gray-900">
+                        {log.customer_name || "Treatment Oil"}
+                      </span>
+                      <span className="whitespace-nowrap text-xs text-gray-500">
+                        {new Date(log.created_at).toLocaleString()}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm">
+                      <span
+                        className={cn(
+                          "font-medium",
+                          isUpdated ? "text-amber-600" : "text-indigo-600",
+                        )}
+                      >
+                        {actionLabel}
+                      </span>{" "}
+                      <span
+                        className={cn(
+                          "font-semibold",
+                          isReturned ? "text-emerald-600" : "text-rose-600",
+                        )}
+                      >
+                        {isReturned
+                          ? `+${Math.abs(qty).toLocaleString()} ml`
+                          : `-${qty.toLocaleString()} ml`}
+                      </span>
+                      {log.remarks && (
+                        <span className="text-gray-600"> ({log.remarks})</span>
+                      )}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      By:{" "}
                       {log.used_by_details?.full_name ||
                         log.used_by_details?.username ||
                         "—"}
                     </p>
-                   
-                    {log.remarks && (
-                      <p className="text-gray-500">
-                        <span className="font-medium text-gray-700">Remarks:</span>{" "}
-                        {log.remarks}
-                      </p>
-                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
 
               {(data?.previous || data?.next) && (
                 <div className="flex items-center justify-between pt-2">
