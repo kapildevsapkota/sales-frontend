@@ -56,7 +56,7 @@ import { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 interface Props {
   treatmentType?: string;
@@ -72,6 +72,7 @@ export default function TreatmentStaffManager({
   openCustomerDetailsInPage = true,
 }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const [search, setSearch] = useState("");
   const [selectedCustomer, setSelectedCustomer] =
     useState<CustomerTreatmentListItem | null>(null);
@@ -408,7 +409,14 @@ export default function TreatmentStaffManager({
                   {customers.map((c) => (
                     <tr
                       key={c.id}
-                      className="hover:bg-slate-50/80 transition-colors"
+                      onClick={() =>
+                        router.push(
+                          pathname.startsWith("/admin/treatments")
+                            ? `/admin/treatments/${c.id}`
+                            : `/treatment-staff/customers/${c.id}`,
+                        )
+                      }
+                      className="cursor-pointer hover:bg-slate-50/80 transition-colors"
                     >
                       <td className="px-6 py-4 font-medium text-gray-900">
                         <div className="flex flex-col">
@@ -447,8 +455,15 @@ export default function TreatmentStaffManager({
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => openCustomerDetails(c)}
-                            className="h-8 gap-1.5 text-xs text-teal-700 hover:text-teal-800 border-teal-200 bg-teal-50/50 hover:bg-teal-100"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              router.push(
+                                pathname.startsWith("/admin/treatments")
+                                  ? `/admin/treatments/${c.id}`
+                                  : `/treatment-staff/customers/${c.id}`,
+                              );
+                            }}
+                            className="h-8 cursor-pointer gap-1.5 text-xs text-teal-700 hover:text-teal-800 border-teal-200 bg-teal-50/50 hover:bg-teal-100"
                           >
                             <Eye className="w-3.5 h-3.5" /> View{" "}
                             {readOnly ? "Details" : "& Upload"}
@@ -458,8 +473,11 @@ export default function TreatmentStaffManager({
                               variant="ghost"
                               size="icon"
                               disabled={deletingId === c.id}
-                              onClick={() => handleDelete(c.id, c.name)}
-                              className="h-8 w-8 text-rose-500 hover:text-rose-700 hover:bg-rose-50"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDelete(c.id, c.name);
+                              }}
+                              className="h-8 w-8 cursor-pointer text-rose-500 hover:text-rose-700 hover:bg-rose-50"
                             >
                               {deletingId === c.id ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

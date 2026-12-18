@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { CustomerTreatment, TreatmentPackage, TreatmentType, PackageChoice, PaymentMethod, CreatePackagePayload, UpdateTreatmentPackagePayload } from "@/types/treatment";
-import { createTreatmentPackage, updateTreatmentPackage } from "@/api/treatment";
+import { useQueryClient } from "@tanstack/react-query";
+import { createComplaint, createTreatmentPackage, updateTreatmentPackage } from "@/api/treatment";
 import { PeriodicImageUploader } from "./PeriodicImageUploader";
 import CustomerComplaintsSection from "./CustomerComplaintsSection";
 import { PaymentRecordForm } from "./PaymentRecordForm";
@@ -15,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, PlusCircle, User, Phone, MapPin, CreditCard, Loader2, Pencil } from "lucide-react";
+import { ArrowLeft, PlusCircle, User, Phone, MapPin, CreditCard, Loader2, Pencil, MessageSquareWarning } from "lucide-react";
 import { toast } from "sonner";
 
 interface Props { customer: CustomerTreatment; onBack: () => void; onRefresh: () => void; }
@@ -40,7 +41,11 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
   const activePackage = packages.find((pkg) => pkg.id === selectedPackageId) || packages[0];
   const [isCustomerEditOpen, setIsCustomerEditOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const queryClient = useQueryClient();
   const [isPackageModalOpen, setIsPackageModalOpen] = useState(false);
+  const [isComplaintModalOpen, setIsComplaintModalOpen] = useState(false);
+  const [complaintComment, setComplaintComment] = useState("");
+  const [isSavingComplaint, setIsSavingComplaint] = useState(false);
   const [isPackageEditOpen, setIsPackageEditOpen] = useState(false);
   const [editingPackage, setEditingPackage] = useState<TreatmentPackage | null>(null);
   const [packageEditMode, setPackageEditMode] = useState<"extend" | "update">("extend");
@@ -118,10 +123,37 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
     } finally { setIsSavingPackage(false); }
   };
 
+  const submitComplaint = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!complaintComment.trim()) {
+      toast.error("Please enter a complaint description.");
+      return;
+    }
+    setIsSavingComplaint(true);
+    try {
+      await createComplaint({
+        customer_treatment: customer.id,
+        franchise: customer.franchise ?? undefined,
+        comment: complaintComment.trim(),
+      });
+      toast.success("Complaint recorded.");
+      setComplaintComment("");
+      setIsComplaintModalOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["complaints"] });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || "Could not record complaint.");
+    } finally {
+      setIsSavingComplaint(false);
+    }
+  };
+
   return <div className="space-y-6">
     <div className="flex flex-col justify-between gap-4 border-b pb-4 sm:flex-row sm:items-center">
       <div className="flex items-center gap-3"><Button variant="ghost" size="icon" onClick={onBack} className="rounded-full"><ArrowLeft className="h-5 w-5" /></Button><div><h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">{customer.name} {statusBadge(customer.payment_status)}</h1><p className="text-xs text-gray-500">Customer #{customer.id} · Registered {customer.date || new Date(customer.created_at).toLocaleDateString()}</p></div></div>
-      <Button onClick={() => setIsPackageModalOpen(true)} className="gap-2 bg-teal-600 text-white hover:bg-teal-700"><PlusCircle className="h-4 w-4" /> Add Package</Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" onClick={() => setIsComplaintModalOpen(true)} className="flex-1 cursor-pointer sm:flex-none">Add Complaint</Button>
+        <Button onClick={() => setIsPackageModalOpen(true)} className="flex-1 cursor-pointer gap-2 bg-teal-600 text-white hover:bg-teal-700 sm:flex-none"><PlusCircle className="h-4 w-4" /> Add Package</Button>
+      </div>
     </div>
 
     <div className="space-y-4">
@@ -171,9 +203,36 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
       <div className="flex justify-end gap-2 border-t pt-4"><Button variant="outline" onClick={() => setIsPackageModalOpen(false)} disabled={isSavingPackage}>Cancel</Button><Button onClick={addPackage} disabled={isSavingPackage} className="bg-teal-600 text-white">{isSavingPackage ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Adding...</> : "Add package"}</Button></div>
     </div></DialogContent></Dialog>
 
+    <Dialog open={isComplaintModalOpen} onOpenChange={setIsComplaintModalOpen}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Add complaint for {customer.name}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={submitComplaint} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="complaint-comment">Complaint *</Label>
+            <Textarea
+              id="complaint-comment"
+              rows={4}
+              required
+              value={complaintComment}
+              onChange={(e) => setComplaintComment(e.target.value)}
+              placeholder="Describe the customer's complaint..."
+            />
+          </div>
+          <div className="flex justify-end gap-2 border-t pt-4">
+            <Button type="button" variant="outline" onClick={() => setIsComplaintModalOpen(false)} disabled={isSavingComplaint} className="cursor-pointer">Cancel</Button>
+            <Button type="submit" disabled={isSavingComplaint} className="cursor-pointer bg-teal-600 text-white hover:bg-teal-700">
+              {isSavingComplaint ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving...</> : "Submit Complaint"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+
     <CustomerComplaintsSection
       customerTreatmentId={customer.id}
-      franchiseId={customer.franchise}
+      onAddComplaint={() => setIsComplaintModalOpen(true)}
     />
   </div>;
 };

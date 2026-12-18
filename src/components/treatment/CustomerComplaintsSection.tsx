@@ -24,16 +24,14 @@ const STATUS_BADGES: Record<ComplaintStatus, string> = {
 
 interface CustomerComplaintsSectionProps {
   customerTreatmentId: number;
-  franchiseId?: number | null;
+  onAddComplaint?: () => void;
 }
 
 export default function CustomerComplaintsSection({
   customerTreatmentId,
-  franchiseId,
+  onAddComplaint,
 }: CustomerComplaintsSectionProps) {
   const queryClient = useQueryClient();
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [comment, setComment] = useState("");
 
   const { data, isLoading } = useQuery({
     queryKey: ["complaints", { customerTreatmentId }],
@@ -98,53 +96,23 @@ export default function CustomerComplaintsSection({
 
   return (
     <Card className="border-gray-200 shadow-sm">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+      <CardHeader className="flex flex-col gap-3 space-y-0 pb-3 sm:flex-row sm:items-center sm:justify-between">
         <CardTitle className="flex items-center gap-2 text-base font-semibold">
           <MessageSquareWarning className="h-5 w-5 text-amber-600" />
           Complaints
         </CardTitle>
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => setShowAddForm((prev) => !prev)}
-          className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
-        >
-          <Plus className="h-4 w-4" />
-          {showAddForm ? "Cancel" : "Add Complaint"}
-        </Button>
+        {onAddComplaint && (
+          <Button
+            type="button"
+            size="sm"
+            onClick={onAddComplaint}
+            className="w-full cursor-pointer bg-teal-600 text-white hover:bg-teal-700 sm:w-auto"
+          >
+            Add Complaint
+          </Button>
+        )}
       </CardHeader>
       <CardContent className="space-y-4">
-        {showAddForm && (
-          <form
-            onSubmit={handleCreate}
-            className="space-y-3 rounded-lg border border-gray-200 bg-slate-50 p-3"
-          >
-            <Textarea
-              rows={3}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Describe the customer's complaint..."
-              required
-            />
-            <div className="flex justify-end">
-              <Button
-                type="submit"
-                size="sm"
-                disabled={createMutation.isPending}
-                className="bg-teal-600 text-white hover:bg-teal-700"
-              >
-                {createMutation.isPending ? (
-                  <>
-                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  "Submit Complaint"
-                )}
-              </Button>
-            </div>
-          </form>
-        )}
 
         {isLoading ? (
           <div className="flex items-center justify-center gap-2 py-6 text-sm text-gray-500">
@@ -188,7 +156,7 @@ export default function CustomerComplaintsSection({
                           status: e.target.value as ComplaintStatus,
                         })
                       }
-                      className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_BADGES[item.status]}`}
+                      className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_BADGES[item.status]}`}
                     >
                       <option value="pending">Pending</option>
                       <option value="in_progress">In Progress</option>
@@ -199,7 +167,7 @@ export default function CustomerComplaintsSection({
                       type="button"
                       onClick={() => deleteMutation.mutate(item.id)}
                       disabled={deleteMutation.isPending}
-                      className="rounded p-1 text-gray-400 hover:bg-rose-50 hover:text-rose-600"
+                      className="cursor-pointer rounded p-1 text-gray-400 hover:bg-rose-50 hover:text-rose-600"
                       title="Delete complaint"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
