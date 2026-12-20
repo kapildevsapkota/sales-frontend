@@ -225,6 +225,7 @@ export interface UpdateTreatmentPackagePayload {
   package?: PackageChoice;
   total_amount?: number | string;
   extended_months?: number;
+  is_active?: boolean;
 }
 
 export interface CreateCustomerPayload {

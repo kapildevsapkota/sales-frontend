@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ArrowLeft, PlusCircle, User, Phone, MapPin, CreditCard, Loader2, Pencil, MessageSquareWarning } from "lucide-react";
 import { toast } from "sonner";
@@ -82,6 +83,7 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
   const [newChoice, setNewChoice] = useState<PackageChoice>("one_month");
   const [newTotal, setNewTotal] = useState("5000");
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
+  const [isTogglingPackageStatus, setIsTogglingPackageStatus] = useState(false);
   const [newPaid, setNewPaid] = useState("0");
   const [newMethod, setNewMethod] = useState<PaymentMethod>("cash");
   const [newReason, setNewReason] = useState("");
@@ -100,6 +102,19 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
     setEditExtendedMonths(String(pkg.extended_months || 0));
     setEditTotalAmount("");
     setIsPackageEditOpen(true);
+  };
+
+  const handleTogglePackageActive = async (pkg: TreatmentPackage) => {
+    setIsTogglingPackageStatus(true);
+    try {
+      await updateTreatmentPackage(pkg.id, { is_active: !pkg.is_active });
+      toast.success(!pkg.is_active ? "Package marked as active." : "Package marked as completed.");
+      onRefresh();
+    } catch (err: any) {
+      toast.error(err.response?.data?.detail || err.response?.data?.message || err.message || "Could not update package status.");
+    } finally {
+      setIsTogglingPackageStatus(false);
+    }
   };
 
   const savePackageChanges = async () => {
@@ -271,7 +286,7 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
           ["Serviced by", customer.service_by_details?.full_name || "—"],
         ].map(([label, value]) => <div key={label}><p className="text-gray-500">{label}</p><p className="mt-1 text-gray-900">{value}</p></div>)}</div>
       </CardContent></Card>
-      <Card><CardHeader className="flex flex-row items-start justify-between gap-3 pb-3"><div className="min-w-0 flex-1">{activePackage && packages.length > 1 ? <Select value={String(activePackage.id)} onValueChange={(value) => setSelectedPackageId(Number(value))}><SelectTrigger aria-label="Select treatment package" className="max-w-sm border-0 px-0 text-base font-semibold shadow-none focus:ring-0"><SelectValue /></SelectTrigger><SelectContent>{packages.map((pkg) => <SelectItem key={pkg.id} value={String(pkg.id)}>{getPackageTitle(pkg)} · {pkg.date}</SelectItem>)}</SelectContent></Select> : <CardTitle className="text-base">{activePackage ? getPackageTitle(activePackage) : "No treatment package"}</CardTitle>}{activePackage && <p className="mt-1 text-xs text-gray-500">{activePackage.treatment_type_display} · {activePackage.date}{activePackage.service_by_details?.full_name ? ` · ${activePackage.service_by_details.full_name}` : ""}{packages.length > 1 ? ` · ${packages.length} packages` : ""}</p>}</div><div className="flex items-center gap-2">{activePackage && statusBadge(activePackage.payment_status)}{activePackage && <Button size="sm" variant="outline" onClick={() => openPackageEditor(activePackage)} className="gap-2"><Pencil className="h-4 w-4" /> Edit / Extend</Button>}</div></CardHeader><CardContent className="grid grid-cols-3 gap-3 text-sm">{activePackage ? <><div><p className="text-xs text-gray-500">Total</p><p className="text-lg font-bold">Rs. {(activePackage.calculated_total_amount || 0).toLocaleString()}</p></div><div><p className="text-xs text-gray-500">Paid</p><p className="text-lg font-bold text-emerald-700">Rs. {(activePackage.total_paid || 0).toLocaleString()}</p></div><div><p className="text-xs text-gray-500">Due</p><p className="text-lg font-bold text-rose-600">Rs. {(activePackage.due_amount || 0).toLocaleString()}</p></div></> : <p className="col-span-3 py-4 text-sm text-gray-500">Add a package to view its totals.</p>}</CardContent></Card>
+      <Card><CardHeader className="flex flex-row items-start justify-between gap-3 pb-3"><div className="min-w-0 flex-1">{activePackage && packages.length > 1 ? <Select value={String(activePackage.id)} onValueChange={(value) => setSelectedPackageId(Number(value))}><SelectTrigger aria-label="Select treatment package" className="max-w-sm border-0 px-0 text-base font-semibold shadow-none focus:ring-0"><SelectValue /></SelectTrigger><SelectContent>{packages.map((pkg) => <SelectItem key={pkg.id} value={String(pkg.id)}>{getPackageTitle(pkg)} · {pkg.date}</SelectItem>)}</SelectContent></Select> : <CardTitle className="text-base">{activePackage ? getPackageTitle(activePackage) : "No treatment package"}</CardTitle>}{activePackage && <p className="mt-1 text-xs text-gray-500">{activePackage.treatment_type_display} · {activePackage.date}{activePackage.service_by_details?.full_name ? ` · ${activePackage.service_by_details.full_name}` : ""}{packages.length > 1 ? ` · ${packages.length} packages` : ""}</p>}</div><div className="flex items-center gap-2">{activePackage && statusBadge(activePackage.payment_status)}{activePackage && <div className="flex items-center gap-2 rounded-md border px-2.5 py-1"><Switch id={`package-active-${activePackage.id}`} checked={!activePackage.is_active} disabled={isTogglingPackageStatus} onCheckedChange={() => handleTogglePackageActive(activePackage)} className="data-[state=checked]:bg-emerald-600" /><Label htmlFor={`package-active-${activePackage.id}`} className="cursor-pointer text-xs font-medium">{isTogglingPackageStatus ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Completed"}</Label></div>}{activePackage && <Button size="sm" variant="outline" onClick={() => openPackageEditor(activePackage)} className="gap-2"><Pencil className="h-4 w-4" /> Edit / Extend</Button>}</div></CardHeader><CardContent className="grid grid-cols-3 gap-3 text-sm">{activePackage ? <><div><p className="text-xs text-gray-500">Total</p><p className="text-lg font-bold">Rs. {(activePackage.calculated_total_amount || 0).toLocaleString()}</p></div><div><p className="text-xs text-gray-500">Paid</p><p className="text-lg font-bold text-emerald-700">Rs. {(activePackage.total_paid || 0).toLocaleString()}</p></div><div><p className="text-xs text-gray-500">Due</p><p className="text-lg font-bold text-rose-600">Rs. {(activePackage.due_amount || 0).toLocaleString()}</p></div></> : <p className="col-span-3 py-4 text-sm text-gray-500">Add a package to view its totals.</p>}</CardContent></Card>
     </div>
 
     {activePackage && <>
