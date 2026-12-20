@@ -60,7 +60,7 @@ export function RecentSales({ id }: { id?: string }) {
           params.append("end_date", format(dateRange.to, "yyyy-MM-dd"));
         }
 
-        const url = `https://prince-determines-few-differ.trycloudflare.com/api/sales/top-salespersons/?${params.toString()}`;
+        const url = `https://tuner-cool-founded-grand.trycloudflare.com/api/sales/top-salespersons/?${params.toString()}`;
 
         console.log("Fetching URL:", url); // Debug log to see the actual URL being called
 

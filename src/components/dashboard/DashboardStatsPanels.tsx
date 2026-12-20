@@ -18,7 +18,7 @@ export function DashboardStatsPanels({ id }: { id?: string }) {
     const fetchStatistics = async () => {
       const token = localStorage.getItem("accessToken");
       const response = await fetch(
-        `https://prince-determines-few-differ.trycloudflare.com/api/sales/statistics/${id ? `?franchise=${id}` : ""
+        `https://tuner-cool-founded-grand.trycloudflare.com/api/sales/statistics/${id ? `?franchise=${id}` : ""
         }`,
         {
           headers: {

@@ -24,7 +24,7 @@ export function Stats() {
       try {
         const authToken = localStorage.getItem("accessToken");
         const response = await fetch(
-          "https://prince-determines-few-differ.trycloudflare.com/api/sales/statistics/",
+          "https://tuner-cool-founded-grand.trycloudflare.com/api/sales/statistics/",
           {
             headers: {
               Authorization: `Bearer ${authToken}`,

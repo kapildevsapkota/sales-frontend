@@ -87,17 +87,17 @@ export default function DispatchManagement() {
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
     const { data: inventoryData } = useSWR<{ inventory: InventoryItem[] }>(
-        "https://prince-determines-few-differ.trycloudflare.com/api/sales/factory-inventory/?status=ready_to_dispatch",
+        "https://tuner-cool-founded-grand.trycloudflare.com/api/sales/factory-inventory/?status=ready_to_dispatch",
         fetcher
     );
 
     const { data: franchiseData } = useSWR<Franchise[] | { results: Franchise[] }>(
-        "https://prince-determines-few-differ.trycloudflare.com/api/account/my-franchises",
+        "https://tuner-cool-founded-grand.trycloudflare.com/api/account/my-franchises",
         fetcher
     );
 
     const { data: requestsData, mutate: mutateRequests } = useSWR<PaginatedResponse<InventoryRequest>>(
-        `https://prince-determines-few-differ.trycloudflare.com/api/sales/inventory-request/?page=${page}`,
+        `https://tuner-cool-founded-grand.trycloudflare.com/api/sales/inventory-request/?page=${page}`,
         fetcher
     );
 
