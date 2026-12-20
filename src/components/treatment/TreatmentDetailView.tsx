@@ -81,6 +81,7 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
   const [newType, setNewType] = useState<TreatmentType>("package_member");
   const [newChoice, setNewChoice] = useState<PackageChoice>("one_month");
   const [newTotal, setNewTotal] = useState("5000");
+  const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
   const [newPaid, setNewPaid] = useState("0");
   const [newMethod, setNewMethod] = useState<PaymentMethod>("cash");
   const [newReason, setNewReason] = useState("");
@@ -274,8 +275,8 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
     </div>
 
     {activePackage && <>
-      <Card><CardHeader className="flex flex-row items-center justify-between gap-3"><div><CardTitle className="text-base">Package payments</CardTitle><p className="mt-1 text-xs text-gray-500">{getPackageTitle(activePackage)} · Package #{activePackage.id}</p></div>{activePackage.due_amount > 0 && <Button size="sm" onClick={() => setIsPaymentModalOpen(true)} className="gap-2 bg-teal-600 text-white"><CreditCard className="h-4 w-4" /> Record payment</Button>}</CardHeader><CardContent>{activePackage.reason && <p className="mb-4 rounded-md bg-purple-50 p-3 text-sm text-purple-900">Reason: {activePackage.reason}</p>}
-        <div><h3 className="mb-2 font-semibold">Payment history</h3>{activePackage.payment_screenshot && <a href={activePackage.payment_screenshot} target="_blank" rel="noreferrer" className="mb-2 inline-block text-xs font-medium text-teal-700 underline">View initial payment receipt</a>}{activePackage.payment_history?.length ? <div className="space-y-2">{activePackage.payment_history.map((payment) => <div key={payment.id} className="rounded-lg border bg-slate-50 p-3 text-sm"><div className="flex justify-between font-medium"><span>Rs. {Number(payment.amount).toLocaleString()}</span><span>{payment.payment_method_display || payment.payment_method}</span></div>{payment.remarks && <p className="mt-1 text-xs text-gray-500">{payment.remarks}</p>}<div className="mt-1 flex items-center justify-between text-xs text-gray-400"><span>{new Date(payment.payment_date).toLocaleString()} · {payment.created_by_details?.full_name || "Staff"}</span>{payment.payment_screenshot && <a href={payment.payment_screenshot} target="_blank" rel="noreferrer" className="font-medium text-teal-700 underline">Receipt</a>}</div></div>)}</div> : <p className="text-sm text-gray-500">No payments recorded.</p>}</div>
+      <Card><CardHeader className="flex flex-row items-center justify-between gap-3"><CardTitle className="text-base">Payment history</CardTitle>{activePackage.due_amount > 0 && <Button size="sm" onClick={() => setIsPaymentModalOpen(true)} className="gap-2 bg-teal-600 text-white"><CreditCard className="h-4 w-4" /> Record payment</Button>}</CardHeader><CardContent>{activePackage.reason && <p className="mb-4 rounded-md bg-purple-50 p-3 text-sm text-purple-900">Reason: {activePackage.reason}</p>}
+        <div>{activePackage.payment_screenshot && <button type="button" onClick={() => setReceiptUrl(activePackage.payment_screenshot!)} className="mb-2 inline-block text-xs font-medium text-teal-700 underline">View initial payment receipt</button>}{activePackage.payment_history?.length ? <div className="space-y-2">{activePackage.payment_history.map((payment) => <div key={payment.id} className="rounded-lg border bg-slate-50 p-3 text-sm"><div className="flex justify-between font-medium"><span>Rs. {Number(payment.amount).toLocaleString()}</span><span>{payment.payment_method_display || payment.payment_method}</span></div>{payment.remarks && <p className="mt-1 text-xs text-gray-500">{payment.remarks}</p>}<div className="mt-1 flex items-center justify-between text-xs text-gray-400"><span>{new Date(payment.payment_date).toLocaleString()} · {payment.created_by_details?.full_name || "Staff"}</span>{payment.payment_screenshot && <button type="button" onClick={() => setReceiptUrl(payment.payment_screenshot!)} className="font-medium text-teal-700 underline">Receipt</button>}</div></div>)}</div> : <p className="text-sm text-gray-500">No payments recorded.</p>}</div>
       </CardContent></Card>
       <PeriodicImageUploader key={activePackage.id} customer={customer} treatmentPackage={activePackage} onUpdate={onRefresh} />
     </>}
@@ -295,12 +296,25 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
     </div></DialogContent></Dialog>
 
     <Dialog open={isPackageModalOpen} onOpenChange={setIsPackageModalOpen}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>Add package for {customer.name}</DialogTitle></DialogHeader><div className="space-y-4">
-      <div className="space-y-1.5"><Label>Treatment type</Label><Select value={newType} onValueChange={(v: TreatmentType) => setNewType(v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="package_member">Package Member</SelectItem><SelectItem value="bottle_member">Bottle Member</SelectItem><SelectItem value="home_oil">Home Oil</SelectItem><SelectItem value="one_time_service">One Time Service</SelectItem><SelectItem value="free_service">Free Service</SelectItem><SelectItem value="bottle_by_service">Bottle By Service</SelectItem></SelectContent></Select></div>
+      <div className="space-y-1.5"><Label>Treatment type</Label><Select value={newType} onValueChange={(v: TreatmentType) => { setNewType(v); setNewTotal(v === "package_member" ? prices[newChoice] : "0"); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="package_member">Package Member</SelectItem><SelectItem value="bottle_member">Bottle Member</SelectItem><SelectItem value="home_oil">Home Oil</SelectItem><SelectItem value="one_time_service">One Time Service</SelectItem><SelectItem value="free_service">Free Service</SelectItem><SelectItem value="bottle_by_service">Bottle By Service</SelectItem></SelectContent></Select></div>
       {newType === "package_member" && <div className="space-y-1.5"><Label>Package duration</Label><Select value={newChoice} onValueChange={(v: PackageChoice) => { setNewChoice(v); setNewTotal(prices[v]); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="one_month">1 Month · Rs. 5,000</SelectItem><SelectItem value="two_month">2 Months · Rs. 8,000</SelectItem><SelectItem value="three_month">3 Months · Rs. 12,000</SelectItem></SelectContent></Select></div>}
       <div className="space-y-1.5"><Label>Date</Label><Input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} /></div>
       {newType === "free_service" ? <div className="space-y-1.5"><Label>Reason *</Label><Textarea value={newReason} onChange={(e) => setNewReason(e.target.value)} /></div> : <><div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><Label>Total amount (Rs.)</Label><Input type="number" min="0" step="0.01" value={newTotal} onChange={(e) => setNewTotal(e.target.value)} /></div><div className="space-y-1.5"><Label>Paid amount (Rs.)</Label><Input type="number" min="0" step="0.01" value={newPaid} onChange={(e) => setNewPaid(e.target.value)} /></div></div><div className="space-y-1.5"><Label>Payment method</Label><Select value={newMethod} onValueChange={(v: PaymentMethod) => setNewMethod(v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cash">Cash</SelectItem><SelectItem value="online">Online</SelectItem></SelectContent></Select></div></>}
       <div className="flex justify-end gap-2 border-t pt-4"><Button variant="outline" onClick={() => setIsPackageModalOpen(false)} disabled={isSavingPackage}>Cancel</Button><Button onClick={addPackage} disabled={isSavingPackage} className="bg-teal-600 text-white">{isSavingPackage ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Adding...</> : "Add package"}</Button></div>
     </div></DialogContent></Dialog>
+
+    <Dialog open={Boolean(receiptUrl)} onOpenChange={(open) => { if (!open) setReceiptUrl(null); }}>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Payment receipt</DialogTitle>
+        </DialogHeader>
+        {receiptUrl && (
+          <div className="flex justify-center">
+            <img src={receiptUrl} alt="Payment receipt" className="max-h-[75vh] w-full rounded-md object-contain" />
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
 
     <Dialog open={isComplaintModalOpen} onOpenChange={setIsComplaintModalOpen}>
       <DialogContent className="sm:max-w-lg">
