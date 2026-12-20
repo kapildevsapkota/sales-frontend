@@ -80,6 +80,11 @@ export default function TreatmentAdminLayout({
       active: pathname.startsWith("/treatment-admin/bottle-member"),
     },
     {
+      label: "Oil Inventory",
+      href: "/treatment-admin/oil-inventory",
+      active: pathname.startsWith("/treatment-admin/oil-inventory"),
+    },
+    {
       label: "Complaints",
       href: "/treatment-admin/complaints",
       active: pathname.startsWith("/treatment-admin/complaints"),
@@ -115,8 +120,8 @@ export default function TreatmentAdminLayout({
     <div className="flex min-h-screen flex-col bg-slate-50">
       <header className="sticky top-0 z-20 w-full border-b bg-white shadow-sm">
         <div className="px-4 sm:px-6 lg:px-8">
-          <div className="flex h-16 items-center justify-between">
-            <div className="flex items-center gap-4">
+          <div className="flex h-16 items-center justify-between gap-4">
+            <div className="flex min-w-0 flex-1 items-center gap-4">
               <div className="flex flex-shrink-0 items-center gap-2">
                 <Image
                   src="/image.png"
@@ -125,11 +130,11 @@ export default function TreatmentAdminLayout({
                   height={40}
                   className="h-10 w-10 rounded-full object-contain"
                 />
-                <span className="hidden text-lg font-bold tracking-tight text-gray-800 sm:inline">
+                <span className="hidden whitespace-nowrap text-lg font-bold tracking-tight text-gray-800 sm:inline">
                   Treatment Admin
                 </span>
               </div>
-              <nav className="ml-6 hidden md:flex md:space-x-1">
+              <nav className="ml-2 hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex">
                 {menuItems.map((item) => (
                   <Button
                     key={item.label}
