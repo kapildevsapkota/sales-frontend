@@ -76,6 +76,11 @@ export default function TreatmentAdminLayout({
       href: "/treatment-admin/reports",
       active: pathname.startsWith("/treatment-admin/reports"),
     },
+    {
+      label: "Transfer Logs",
+      href: "/treatment-admin/transfers",
+      active: pathname.startsWith("/treatment-admin/transfers"),
+    },
   ];
 
   return (

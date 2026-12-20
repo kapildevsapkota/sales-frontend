@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { CustomerTreatment, TreatmentPackage, TreatmentType, PackageChoice, PaymentMethod, CreatePackagePayload, UpdateTreatmentPackagePayload } from "@/types/treatment";
-import { useQueryClient } from "@tanstack/react-query";
-import { createComplaint, createCustomerReview, createTreatmentPackage, toggleCustomerUseReview, updateTreatmentPackage } from "@/api/treatment";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { createComplaint, createCustomerReview, createTreatmentPackage, toggleCustomerUseReview, transferCustomer, updateTreatmentPackage } from "@/api/treatment";
 import { PeriodicImageUploader } from "./PeriodicImageUploader";
 import CustomerComplaintsSection from "./CustomerComplaintsSection";
 import CustomerReviewsSection from "./CustomerReviewsSection";
@@ -42,6 +44,8 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
   const activePackage = packages.find((pkg) => pkg.id === selectedPackageId) || packages[0];
   const [isCustomerEditOpen, setIsCustomerEditOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const [isPackageModalOpen, setIsPackageModalOpen] = useState(false);
   const [isComplaintModalOpen, setIsComplaintModalOpen] = useState(false);
@@ -52,6 +56,19 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
   const [reviewText, setReviewText] = useState("");
   const [isSavingReview, setIsSavingReview] = useState(false);
   const [isTogglingReview, setIsTogglingReview] = useState(false);
+  const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
+  const [transferFranchiseId, setTransferFranchiseId] = useState("");
+  const [transferRemarks, setTransferRemarks] = useState("");
+  const [isTransferring, setIsTransferring] = useState(false);
+
+  const { data: transferFranchises = [] } = useQuery({
+    queryKey: ["transfer_franchises"],
+    queryFn: async () => {
+      const { data } = await api.get<{ id: number; name: string; short_form?: string | null }[] | { results?: { id: number; name: string; short_form?: string | null }[] }>("/api/account/franchises/");
+      return Array.isArray(data) ? data : data.results || [];
+    },
+    enabled: isTransferModalOpen,
+  });
   const [isPackageEditOpen, setIsPackageEditOpen] = useState(false);
   const [editingPackage, setEditingPackage] = useState<TreatmentPackage | null>(null);
   const [packageEditMode, setPackageEditMode] = useState<"extend" | "update">("extend");
@@ -191,29 +208,47 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
     }
   };
 
+  const handleTransferCustomer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!transferFranchiseId) {
+      toast.error("Select a target franchise.");
+      return;
+    }
+    setIsTransferring(true);
+    try {
+      await transferCustomer(customer.id, {
+        to_franchise: Number(transferFranchiseId),
+        remarks: transferRemarks.trim() || undefined,
+      });
+      toast.success("Customer transferred successfully.");
+      setIsTransferModalOpen(false);
+      setTransferFranchiseId("");
+      setTransferRemarks("");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["customer-transfers"] }),
+        queryClient.invalidateQueries({ queryKey: ["complaints"] }),
+        queryClient.invalidateQueries({ queryKey: ["customer-reviews"] }),
+        queryClient.invalidateQueries({ queryKey: ["customer_treatments"] }),
+      ]);
+      if (pathname.startsWith("/admin/treatments")) {
+        router.push("/admin/treatments");
+      } else if (pathname.startsWith("/treatment-admin")) {
+        router.push("/treatment-admin/dashboard");
+      } else {
+        router.push("/treatment-staff/dashboard");
+      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || "Could not transfer customer.");
+    } finally {
+      setIsTransferring(false);
+    }
+  };
+
   return <div className="space-y-6">
     <div className="flex flex-col justify-between gap-4 border-b pb-4 sm:flex-row sm:items-center">
       <div className="flex items-center gap-3"><Button variant="ghost" size="icon" onClick={onBack} className="rounded-full"><ArrowLeft className="h-5 w-5" /></Button><div><h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">{customer.name} {statusBadge(customer.payment_status)}</h1><p className="text-xs text-gray-500">Customer #{customer.id} · Registered {customer.date || new Date(customer.created_at).toLocaleDateString()}</p></div></div>
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-1.5">
-          <span className="text-sm font-medium text-gray-700">Use Review</span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={Boolean(customer.use_review)}
-            onClick={handleToggleUseReview}
-            disabled={isTogglingReview}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 disabled:opacity-50 ${
-              customer.use_review ? "bg-emerald-600" : "bg-gray-300"
-            }`}
-          >
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                customer.use_review ? "translate-x-6" : "translate-x-1"
-              }`}
-            />
-          </button>
-        </div>
+        <Button variant="outline" onClick={() => setIsTransferModalOpen(true)} className="flex-1 cursor-pointer sm:flex-none">Transfer</Button>
         <Button variant="outline" onClick={() => setIsComplaintModalOpen(true)} className="flex-1 cursor-pointer sm:flex-none">Add Complaint</Button>
         <Button variant="outline" onClick={() => setIsReviewModalOpen(true)} className="flex-1 cursor-pointer sm:flex-none">Add Review</Button>
         <Button onClick={() => setIsPackageModalOpen(true)} className="flex-1 cursor-pointer gap-2 bg-teal-600 text-white hover:bg-teal-700 sm:flex-none"><PlusCircle className="h-4 w-4" /> Add Package</Button>
@@ -221,7 +256,7 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
     </div>
 
     <div className="space-y-4">
-      <Card><CardHeader className="flex flex-row items-center justify-between gap-2 pb-3"><CardTitle className="flex items-center gap-2 text-sm uppercase tracking-wide text-gray-500"><User className="h-4 w-4 text-teal-600" /> Customer details</CardTitle><Button type="button" variant="outline" size="sm" onClick={() => setIsCustomerEditOpen(true)} className="h-8 gap-1.5"><Pencil className="h-3.5 w-3.5" /> Edit</Button></CardHeader><CardContent className="grid grid-cols-1 gap-4 text-sm md:grid-cols-[220px_minmax(0,1fr)]">
+      <Card><CardHeader className="flex flex-wrap flex-row items-center justify-between gap-2 pb-3"><CardTitle className="flex items-center gap-2 text-sm uppercase tracking-wide text-gray-500"><User className="h-4 w-4 text-teal-600" /> Customer details</CardTitle><div className="flex items-center gap-3"><div className="flex items-center gap-2"><span className="text-xs font-medium text-gray-600">Use Review</span><button type="button" role="switch" aria-checked={Boolean(customer.use_review)} onClick={handleToggleUseReview} disabled={isTogglingReview} className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 disabled:opacity-50 ${customer.use_review ? "bg-emerald-600" : "bg-gray-300"}`}><span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${customer.use_review ? "translate-x-4" : "translate-x-1"}`} /></button></div><Button type="button" variant="outline" size="sm" onClick={() => setIsCustomerEditOpen(true)} className="h-8 cursor-pointer gap-1.5"><Pencil className="h-3.5 w-3.5" /> Edit</Button></div></CardHeader><CardContent className="grid grid-cols-1 gap-4 text-sm md:grid-cols-[220px_minmax(0,1fr)]">
         <div className="space-y-3">
         {customer.image && <a href={customer.image} target="_blank" rel="noopener noreferrer" aria-label={`Open ${customer.name}'s photo in a new tab`} className="inline-flex overflow-hidden rounded-lg border transition hover:ring-2 hover:ring-teal-500"><img src={customer.image} alt={`${customer.name} profile — open full image in new tab`} className="h-20 w-20 object-cover" /></a>}
         <div className="flex items-center gap-2"><Phone className="h-4 w-4 text-gray-400" />{customer.phone_number}</div>{customer.address && <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-gray-400" />{customer.address}</div>}
@@ -325,6 +360,51 @@ export const TreatmentDetailView: React.FC<Props> = ({ customer, onBack, onRefre
             <Button type="button" variant="outline" onClick={() => setIsReviewModalOpen(false)} disabled={isSavingReview} className="cursor-pointer">Cancel</Button>
             <Button type="submit" disabled={isSavingReview} className="cursor-pointer bg-teal-600 text-white hover:bg-teal-700">
               {isSavingReview ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving...</> : "Submit Review"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+
+    <Dialog open={isTransferModalOpen} onOpenChange={setIsTransferModalOpen}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Transfer {customer.name}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleTransferCustomer} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="transfer-franchise">Target Franchise *</Label>
+            <select
+              id="transfer-franchise"
+              required
+              value={transferFranchiseId}
+              onChange={(e) => setTransferFranchiseId(e.target.value)}
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            >
+              <option value="">Select target franchise</option>
+              {transferFranchises
+                .filter((f) => f.id !== customer.franchise)
+                .map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}{f.short_form ? ` (${f.short_form})` : ""}
+                  </option>
+                ))}
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="transfer-remarks">Remarks</Label>
+            <Textarea
+              id="transfer-remarks"
+              rows={3}
+              value={transferRemarks}
+              onChange={(e) => setTransferRemarks(e.target.value)}
+              placeholder="Reason for transfer..."
+            />
+          </div>
+          <div className="flex justify-end gap-2 border-t pt-4">
+            <Button type="button" variant="outline" onClick={() => setIsTransferModalOpen(false)} disabled={isTransferring} className="cursor-pointer">Cancel</Button>
+            <Button type="submit" disabled={isTransferring} className="cursor-pointer bg-teal-600 text-white hover:bg-teal-700">
+              {isTransferring ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Transferring...</> : "Confirm Transfer"}
             </Button>
           </div>
         </form>

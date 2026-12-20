@@ -33,6 +33,12 @@ import type {
   TreatmentReportFilters,
   TreatmentReportPayload,
 } from "@/types/treatmentReport";
+import type {
+  CustomerTransferFilters,
+  CustomerTransferLog,
+  TransferCustomerPayload,
+  TransferCustomerResponse,
+} from "@/types/customerTransfer";
 
 export interface PaginatedResponse<T> {
   count: number;
@@ -402,4 +408,31 @@ export const downloadTreatmentReport = async (params?: {
   link.click();
   link.remove();
   window.URL.revokeObjectURL(url);
+};
+
+export const transferCustomer = async (
+  customerId: number,
+  payload: TransferCustomerPayload,
+): Promise<TransferCustomerResponse> => {
+  const { data } = await api.post<TransferCustomerResponse>(
+    `/api/treatment/customers/${customerId}/transfer/`,
+    payload,
+  );
+  return data;
+};
+
+export const getCustomerTransferLogs = async (
+  filters?: CustomerTransferFilters,
+): Promise<PaginatedResponse<CustomerTransferLog>> => {
+  const params = Object.fromEntries(
+    Object.entries(filters || {}).filter(([, value]) => value !== undefined && value !== ""),
+  );
+  const { data } = await api.get<PaginatedResponse<CustomerTransferLog> | CustomerTransferLog[]>(
+    "/api/treatment/customer-transfers/",
+    { params },
+  );
+  if (Array.isArray(data)) {
+    return { count: data.length, next: null, previous: null, results: data };
+  }
+  return data;
 };

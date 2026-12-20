@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { api } from "@/lib/api";
 import { CustomerTreatment, CustomerTreatmentListItem } from "@/types/treatment";
 import {
   getCustomerTreatments,
@@ -97,6 +98,18 @@ export default function TreatmentStaffManager({
   const [serviceBy, setServiceBy] = useState("");
   const [ordering, setOrdering] = useState<"created_at" | "-created_at" | "name" | "-name">("-created_at");
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [franchiseOptions, setFranchiseOptions] = useState<{ id: number; name: string; short_form?: string | null }[]>([]);
+
+  useEffect(() => {
+    if (!showFranchiseColumn) return;
+    api
+      .get<{ id: number; name: string; short_form?: string | null }[] | { results?: { id: number; name: string; short_form?: string | null }[] }>("/api/account/franchises/")
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : res.data.results || [];
+        setFranchiseOptions(list);
+      })
+      .catch(() => {});
+  }, [showFranchiseColumn]);
 
   const activeType =
     treatmentType ||
@@ -236,49 +249,60 @@ export default function TreatmentStaffManager({
             billing.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={() =>
-              router.push(
-                pathname.startsWith("/admin/treatments")
-                  ? "/admin/treatments/reports"
-                  : pathname.startsWith("/treatment-admin")
-                    ? "/treatment-admin/reports"
-                    : "/admin/treatments/reports",
-              )
-            }
-            className="cursor-pointer gap-2"
-          >
-            Reports
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() =>
-              router.push(
-                pathname.startsWith("/admin/treatments")
-                  ? "/admin/treatments/follow-ups"
-                  : pathname.startsWith("/treatment-admin")
-                    ? "/treatment-admin/follow-ups"
-                    : "/treatment-staff/follow-ups",
-              )
-            }
-            className="cursor-pointer gap-2"
-          >
-            Follow-Ups
-          </Button>
-          {!readOnly && (
+        {!pathname.startsWith("/treatment-admin") && (
+          <div className="flex flex-wrap items-center gap-2">
             <Button
-              onClick={() => {
-                setEditingCustomer(null);
-                setIsFormOpen(true);
-              }}
-              className="cursor-pointer bg-teal-600 hover:bg-teal-700 text-white gap-2 shadow-sm"
+              variant="outline"
+              onClick={() =>
+                router.push(
+                  pathname.startsWith("/admin/treatments")
+                    ? "/admin/treatments/transfers"
+                    : "/treatment-staff/transfers",
+                )
+              }
+              className="cursor-pointer gap-2"
             >
-              <Plus className="w-4 h-4" /> New Customer Treatment
+              Transfer Logs
             </Button>
-          )}
-        </div>
+            <Button
+              variant="outline"
+              onClick={() =>
+                router.push(
+                  pathname.startsWith("/admin/treatments")
+                    ? "/admin/treatments/reports"
+                    : "/admin/treatments/reports",
+                )
+              }
+              className="cursor-pointer gap-2"
+            >
+              Reports
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() =>
+                router.push(
+                  pathname.startsWith("/admin/treatments")
+                    ? "/admin/treatments/follow-ups"
+                    : "/treatment-staff/follow-ups",
+                )
+              }
+              className="cursor-pointer gap-2"
+            >
+              Follow-Ups
+            </Button>
+            {!readOnly && (
+              <Button
+                onClick={() => {
+                  setEditingCustomer(null);
+                  setIsFormOpen(true);
+                }}
+                className="cursor-pointer bg-teal-600 hover:bg-teal-700 text-white gap-2 shadow-sm"
+              >
+                <Plus className="w-4 h-4" /> New Customer Treatment
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Filter and Search Controls */}
@@ -368,23 +392,6 @@ export default function TreatmentStaffManager({
                   <SelectItem value="false">Use Review: No</SelectItem>
                 </SelectContent>
               </Select>
-              <Select
-                value={selectedPaymentMethod}
-                onValueChange={(val) => {
-                  setSelectedPaymentMethod(val);
-                  setPage(1);
-                }}
-              >
-                <SelectTrigger className="bg-white">
-                  <SelectValue placeholder="All Payment Methods" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Payment Methods</SelectItem>
-                  <SelectItem value="cash">Cash</SelectItem>
-                  <SelectItem value="online">Online</SelectItem>
-                </SelectContent>
-              </Select>
-
               {/* Date Range Picker */}
               <DateRangePicker
                 value={dateRange}
@@ -397,26 +404,28 @@ export default function TreatmentStaffManager({
                 className="w-full"
               />
 
-              <Input
-                inputMode="numeric"
-                placeholder="Franchise ID"
-                value={franchise}
-                onChange={(e) => { setFranchise(e.target.value); setPage(1); }}
-              />
-              <Input
-                inputMode="numeric"
-                placeholder="Service by user ID"
-                value={serviceBy}
-                onChange={(e) => { setServiceBy(e.target.value); setPage(1); }}
-              />
-              <Select value={ordering} onValueChange={(value) => { setOrdering(value as typeof ordering); setPage(1); }}>
-                <SelectTrigger className="bg-white"><SelectValue placeholder="Sort customers" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="-created_at">Newest first</SelectItem>
-                  <SelectItem value="created_at">Oldest first</SelectItem>
-                  <SelectItem value="name">Name A–Z</SelectItem>
-                </SelectContent>
-              </Select>
+              {showFranchiseColumn && (
+                <Select
+                  value={franchise || "all"}
+                  onValueChange={(val) => {
+                    setFranchise(val === "all" ? "" : val);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="bg-white">
+                    <SelectValue placeholder="All Franchises" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Franchises</SelectItem>
+                    {franchiseOptions.map((f) => (
+                      <SelectItem key={f.id} value={String(f.id)}>
+                        {f.name}
+                        {f.short_form ? ` (${f.short_form})` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
 
               {/* Reset Button */}
               <Button
