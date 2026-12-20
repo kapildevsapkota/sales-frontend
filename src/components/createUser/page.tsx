@@ -63,6 +63,7 @@ const formSchema = z.object({
       "SalesPerson",
       "Packaging",
       "Treatment Staff",
+      "Treatment Admin",
       "InventorySupervisor",
       "OrderSupervisor",
     ],
@@ -328,6 +329,7 @@ export default function CreateAccountForm({
           Role.SalesPerson,
           Role.Packaging,
           Role.TreatmentStaff,
+          Role.TreatmentAdmin,
           Role.InventorySupervisor,
           Role.OrderSupervisor,
         ];
