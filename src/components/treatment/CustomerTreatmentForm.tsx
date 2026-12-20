@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { CreateCustomerPayload, CreatePackagePayload, PackageChoice, PaymentMethod, TreatmentType } from "@/types/treatment";
-import { createCustomerTreatment, updateCustomerTreatment } from "@/api/treatment";
+import { createCustomerTreatment, recordPayment, updateCustomerTreatment } from "@/api/treatment";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -68,6 +68,7 @@ const serializeOptions = (selected: string[], otherOption: string, otherText: st
 export const CustomerTreatmentForm: React.FC<Props> = ({ initialData, onSuccess, onCancel }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [profileImage, setProfileImage] = useState<File | undefined>();
+  const [initialPaymentScreenshot, setInitialPaymentScreenshot] = useState<File | null>(null);
   const [profilePreview, setProfilePreview] = useState<string | null>(initialData?.image || null);
   const [isPhotoOpen, setIsPhotoOpen] = useState(false);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
@@ -182,6 +183,17 @@ export const CustomerTreatmentForm: React.FC<Props> = ({ initialData, onSuccess,
       toast.error("Reason is required for a free service.");
       return;
     }
+    const initialPaidAmount = Number(values.paid_amount || 0);
+    if (
+      !initialData &&
+      values.treatment_type !== "free_service" &&
+      values.payment_method === "online" &&
+      initialPaidAmount > 0 &&
+      !initialPaymentScreenshot
+    ) {
+      toast.error("Upload the online payment receipt before creating the customer.");
+      return;
+    }
     setIsSubmitting(true);
     try {
       const { treatment_type, package: packageChoice, total_amount, paid_amount, payment_method, reason, ...customer } = values;
@@ -198,13 +210,56 @@ export const CustomerTreatmentForm: React.FC<Props> = ({ initialData, onSuccess,
         treatment_type,
         date: values.date,
         ...(treatment_type === "package_member" ? { package: packageChoice } : {}),
-        ...(treatment_type === "free_service" ? { reason } : { total_amount: total_amount || "0", paid_amount: paid_amount || "0", payment_method }),
+        ...(treatment_type === "free_service"
+          ? { reason }
+          : {
+              total_amount: total_amount || "0",
+              // Online payments are recorded through the payment endpoint so
+              // the receipt is attached to the payment record.
+              paid_amount: payment_method === "online" ? "0" : paid_amount || "0",
+              payment_method,
+            }),
       };
       if (initialData?.id) {
         await updateCustomerTreatment(initialData.id, { ...cleanCustomer, image: profileImage });
         toast.success("Customer details updated.");
       } else {
-        await createCustomerTreatment({ ...cleanCustomer, image: profileImage, packages: [initialPackage] });
+        const createdCustomer = await createCustomerTreatment({
+          ...cleanCustomer,
+          image: profileImage,
+          packages: [initialPackage],
+        });
+        if (
+          treatment_type !== "free_service" &&
+          payment_method === "online" &&
+          initialPaidAmount > 0
+        ) {
+          const initialPackageId =
+            createdCustomer.active_package?.id ?? createdCustomer.packages?.[0]?.id;
+          if (!initialPackageId || !initialPaymentScreenshot) {
+            toast.error(
+              "Customer created, but the initial online payment could not be recorded. Record it from the customer details page."
+            );
+            onSuccess();
+            return;
+          }
+          try {
+            await recordPayment({
+              customer_treatment: createdCustomer.id,
+              treatment_package: initialPackageId,
+              amount: initialPaidAmount,
+              payment_method: "online",
+              payment_screenshot: initialPaymentScreenshot,
+            });
+          } catch (paymentError) {
+            console.error("Failed to record initial online payment:", paymentError);
+            toast.error(
+              "Customer created, but the initial online payment could not be recorded. Record it from the customer details page."
+            );
+            onSuccess();
+            return;
+          }
+        }
         toast.success("Customer and initial package created.");
       }
       onSuccess();
@@ -286,7 +341,19 @@ export const CustomerTreatmentForm: React.FC<Props> = ({ initialData, onSuccess,
               <div className="space-y-1.5"><Label htmlFor="paid_amount">Paid now (Rs.)</Label><Input id="paid_amount" type="number" min="0" step="0.01" {...register("paid_amount")} /></div>
               <div className="space-y-1.5"><Label>Payment method</Label><Select value={paymentMethod} onValueChange={(v: PaymentMethod) => setValue("payment_method", v)}><SelectTrigger className="bg-white"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cash">Cash</SelectItem><SelectItem value="online">Online</SelectItem></SelectContent></Select></div>
             </div>
-            <p className="text-xs text-gray-500">Online installments can be recorded with a receipt after the customer is created.</p>
+            {paymentMethod === "online" && <div className="space-y-1.5">
+              <Label htmlFor="initial-payment-screenshot">Online payment receipt{Number(watch("paid_amount") || 0) > 0 ? " *" : ""}</Label>
+              <Input
+                id="initial-payment-screenshot"
+                type="file"
+                accept="image/*"
+                onChange={(event) => setInitialPaymentScreenshot(event.target.files?.[0] ?? null)}
+              />
+              <p className="text-xs text-gray-500">
+                Required when entering an amount in Paid now.
+              </p>
+              {initialPaymentScreenshot && <p className="text-xs text-emerald-700">Selected: {initialPaymentScreenshot.name}</p>}
+            </div>}
           </>}
         </section>}
       </div>

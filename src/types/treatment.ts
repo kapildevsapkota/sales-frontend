@@ -33,6 +33,7 @@ export interface TreatmentImage {
   files: TreatmentImageFile[];
   oil_quantity_used: string;
   service_by?: number | null;
+  service_by_name?: string | null;
   service_by_details?: ServiceByUser | null;
   created_at: string;
   updated_at: string;
@@ -153,6 +154,7 @@ export interface TreatmentPackage {
   payment_screenshot?: string | null;
   is_active: boolean;
   service_by?: number | null;
+  service_by_name?: string | null;
   service_by_details?: ServiceByUser | null;
   created_at: string;
   updated_at: string;
@@ -180,6 +182,7 @@ export interface CustomerTreatment {
   franchise?: number | null;
   franchise_details?: FranchiseDetails | null;
   service_by?: number | null;
+  service_by_name?: string | null;
   service_by_details?: ServiceByUser | null;
   active_package?: ActiveTreatmentPackage | null;
   packages: TreatmentPackage[];
@@ -205,6 +208,7 @@ export interface CustomerTreatmentListItem {
   age?: number | null;
   franchise?: number | null;
   franchise_details?: FranchiseDetails | null;
+  service_by_name?: string | null;
   service_by_details?: ServiceByUser | null;
   packages_count: number;
   packages: CustomerPackageSummary[];

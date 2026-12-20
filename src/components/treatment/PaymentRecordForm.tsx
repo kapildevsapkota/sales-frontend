@@ -49,12 +49,18 @@ export const PaymentRecordForm: React.FC<Props> = ({ customer, treatmentPackage,
   const handleScreenshotChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selected = e.target.files[0];
+      if (screenshotPreview) URL.revokeObjectURL(screenshotPreview);
       setPaymentScreenshot(selected);
       setScreenshotPreview(URL.createObjectURL(selected));
     }
   };
 
   const onSubmit = async (data: RecordPaymentPayload) => {
+    if (data.payment_method === "online" && !paymentScreenshot) {
+      toast.error("Upload the online payment receipt before submitting.");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const payload: RecordPaymentPayload = {
@@ -132,7 +138,7 @@ export const PaymentRecordForm: React.FC<Props> = ({ customer, treatmentPackage,
       {watch("payment_method") === "online" && (
         <div className="space-y-1.5">
           <Label className="flex items-center gap-1.5 text-xs font-semibold text-gray-700">
-            <ImageIcon className="w-3.5 h-3.5 text-teal-600" /> Payment Screenshot / Receipt (optional)
+            <ImageIcon className="w-3.5 h-3.5 text-teal-600" /> Payment Screenshot / Receipt *
           </Label>
           <div className="flex items-center gap-4">
             <label className="flex items-center gap-2 px-3 py-2 border rounded-lg bg-gray-50 hover:bg-gray-100 cursor-pointer text-xs font-medium text-gray-700">
