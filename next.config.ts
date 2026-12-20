@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "tuner-cool-founded-grand.trycloudflare.com",
+        hostname: "sales.baliyoventures.com",
       },
       {
         protocol: "https",
