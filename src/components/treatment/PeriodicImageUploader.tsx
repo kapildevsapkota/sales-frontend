@@ -264,11 +264,6 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPack
     }
   };
 
-  const isPeriodicType = treatmentPackage.treatment_type === "package_member" || treatmentPackage.treatment_type === "bottle_member";
-  if (!isPeriodicType) {
-    return <Card className="border-amber-200 bg-amber-50/50"><CardContent className="flex items-center gap-2 p-4 text-sm text-amber-800"><Calendar className="h-4 w-4 flex-shrink-0 text-amber-600" /><span>Progress photo sessions are available for Package Member and Bottle Member treatments.</span></CardContent></Card>;
-  }
-
   const allGallery = sortedSessions.flatMap((session) =>
     (session.files || []).map((file) => ({ file, sessionId: session.id, sessionNumber: session.session_number })),
   );
