@@ -52,7 +52,7 @@ const ProductInventory = () => {
 
   // Use SWR to fetch data
   const { data, error } = useSWR<DistributorInventory>(
-    "https://sales.baliyoventures.com/api/sales/distributor-inventory/",
+    "https://tuner-cool-founded-grand.trycloudflare.com/api/sales/distributor-inventory/",
     fetcher
   );
 
@@ -73,7 +73,7 @@ const ProductInventory = () => {
   const handleSaveEdit = async (product: InventoryItem) => {
     const accessToken = localStorage.getItem("accessToken");
     const response = await fetch(
-      `https://sales.baliyoventures.com/api/sales/inventory/${product.id}/`,
+      `https://tuner-cool-founded-grand.trycloudflare.com/api/sales/inventory/${product.id}/`,
       {
         method: "PATCH",
         headers: {
@@ -89,7 +89,7 @@ const ProductInventory = () => {
     if (response.ok) {
       // Revalidate the data to reflect changes immediately
       mutate(
-        "https://sales.baliyoventures.com/api/sales/distributor-inventory/"
+        "https://tuner-cool-founded-grand.trycloudflare.com/api/sales/distributor-inventory/"
       );
       setEditingProduct(null); // Close the editing modal
     }
