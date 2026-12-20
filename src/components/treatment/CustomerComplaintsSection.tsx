@@ -24,14 +24,18 @@ const STATUS_BADGES: Record<ComplaintStatus, string> = {
 
 interface CustomerComplaintsSectionProps {
   customerTreatmentId: number;
+  franchiseId?: number | null;
   onAddComplaint?: () => void;
 }
 
 export default function CustomerComplaintsSection({
   customerTreatmentId,
+  franchiseId,
   onAddComplaint,
 }: CustomerComplaintsSectionProps) {
   const queryClient = useQueryClient();
+  const [comment, setComment] = useState("");
+  const [showAddForm, setShowAddForm] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["complaints", { customerTreatmentId }],

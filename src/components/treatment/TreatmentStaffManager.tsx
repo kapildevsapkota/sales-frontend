@@ -510,7 +510,7 @@ export default function TreatmentStaffManager({
                             {c.phone_number}
                           </span>
                           <span className="mt-0.5 text-xs text-gray-500">
-                            By: {c.service_by_name || "—"}
+                            By: {c.service_by_details?.full_name || "—"}
                           </span>
                         </div>
                       </td>

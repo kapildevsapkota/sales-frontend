@@ -29,6 +29,12 @@ import type {
   PaginatedFollowUpsResponse,
 } from "@/types/followUp";
 import type {
+  CustomerReview,
+  CustomerReviewFilters,
+  CreateCustomerReviewPayload,
+  UpdateCustomerReviewPayload,
+} from "@/types/customerReview";
+import type {
   TreatmentReport,
   TreatmentReportFilters,
   TreatmentReportPayload,
