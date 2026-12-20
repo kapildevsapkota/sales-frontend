@@ -161,13 +161,19 @@ export const updateTreatmentPackage = async (
 
 export const uploadDayProgressImage = async (
   packageId: number,
-  dayNumber: number,
+  sessionNumber: number | null | undefined,
   imageFiles: File[],
   oilQuantityUsed: number | string = 0,
+  date?: string | null,
 ): Promise<TreatmentImage> => {
   const formData = new FormData();
   formData.append("treatment_package", packageId.toString());
-  formData.append("day_number", dayNumber.toString());
+  if (sessionNumber !== undefined && sessionNumber !== null) {
+    formData.append("session_number", sessionNumber.toString());
+  }
+  if (date) {
+    formData.append("date", date);
+  }
   formData.append("oil_quantity_used", oilQuantityUsed.toString());
   imageFiles.forEach((file) => formData.append("uploaded_images", file));
   const { data } = await api.post<TreatmentImage>("/api/treatment/images/", formData, {

@@ -28,7 +28,8 @@ export interface TreatmentImage {
   id: number;
   customer_treatment: number;
   treatment_package: number;
-  day_number: number | null;
+  session_number: number | null;
+  date?: string | null;
   files: TreatmentImageFile[];
   oil_quantity_used: string;
   service_by?: number | null;
