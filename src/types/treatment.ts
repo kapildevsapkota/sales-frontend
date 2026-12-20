@@ -204,6 +204,7 @@ export interface CustomerTreatmentListItem {
   age?: number | null;
   franchise?: number | null;
   franchise_details?: FranchiseDetails | null;
+  service_by_details?: ServiceByUser | null;
   packages_count: number;
   packages: CustomerPackageSummary[];
   calculated_total_amount: number;
