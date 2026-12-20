@@ -33,6 +33,11 @@ type InventoryItem = {
 type FranchiseInventory = {
   distributor_name: string;
   inventory: InventoryItem[];
+  open_oil_inventory?: {
+    id: number | null;
+    quantity_ml: number;
+    updated_at: string | null;
+  } | null;
 };
 
 type InventoryData = {
@@ -188,7 +193,7 @@ const StockManagement = () => {
           </div>
 
           {Object.entries(data).map(
-            ([franchise, { distributor_name, inventory }]) => (
+            ([franchise, { distributor_name, inventory, open_oil_inventory }]) => (
               <div key={franchise} className="mb-8">
                 <h2 className="text-lg font-semibold mb-4">
                   {distributor_name} ({franchise})
@@ -331,6 +336,22 @@ const StockManagement = () => {
                     ))}
                   </div>
                 </div>
+                {open_oil_inventory && (
+                  <div className="mt-3 rounded-md border overflow-hidden">
+                    <div className="grid grid-cols-12 bg-muted py-2.5 px-4 text-sm font-medium">
+                      <div className="col-span-4">Open Oil Inventory</div>
+                      <div className="col-span-2 text-center">Quantity</div>
+                    </div>
+                    <div className="grid grid-cols-12 items-center py-3 px-4 text-sm bg-teal-50/40">
+                      <div className="col-span-4 font-medium text-teal-900">
+                        Open Oil
+                      </div>
+                      <div className="col-span-2 text-center font-semibold text-teal-800">
+                        {Number(open_oil_inventory.quantity_ml ?? 0).toLocaleString()} ml
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             ),
           )}

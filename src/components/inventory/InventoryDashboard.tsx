@@ -217,7 +217,7 @@ const InventoryDashboard = () => {
           userRole === Role.Packaging ||
           userRole === Role.Franchise) && <>
           <StockManagement />
-          {(userRole === Role.SuperAdmin || userRole === Role.Franchise) && <div className="mt-10 border-t border-gray-200 pt-8"><TreatmentOilInventoryPage allowFranchiseSelection={userRole === Role.SuperAdmin} /></div>}
+          {userRole === Role.Franchise && <div className="mt-10 border-t border-gray-200 pt-8"><TreatmentOilInventoryPage allowFranchiseSelection={false} /></div>}
         </>}
 
       {/* Activity Log Side Sheet */}
