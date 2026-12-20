@@ -202,6 +202,20 @@ export const recordPayment = async (payload: RecordPaymentPayload): Promise<Paym
   return data;
 };
 
+export const getTreatmentImages = async (treatmentPackageId: number): Promise<TreatmentImage[]> => {
+  const { data } = await api.get<TreatmentImage[]>("/api/treatment/images/", {
+    params: { treatment_package: treatmentPackageId },
+  });
+  return data;
+};
+
+export const getTreatmentPayments = async (treatmentPackageId: number): Promise<PaymentRecord[]> => {
+  const { data } = await api.get<PaymentRecord[]>("/api/treatment/payments/", {
+    params: { treatment_package: treatmentPackageId },
+  });
+  return data;
+};
+
 export const getTreatmentOilInventory = async (franchise?: number | string): Promise<TreatmentOilInventory[]> => {
   const { data } = await api.get<TreatmentOilInventory[] | PaginatedResponse<TreatmentOilInventory>>(
     "/api/treatment/oil-inventory/",

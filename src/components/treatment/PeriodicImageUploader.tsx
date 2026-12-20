@@ -17,6 +17,7 @@ const PERIODIC_DAYS = [1, 4, 8, 12, 16, 20, 24, 28, 32];
 interface Props {
   customer: CustomerTreatment;
   treatmentPackage: TreatmentPackage;
+  images?: TreatmentImage[];
   onUpdate?: () => void;
 }
 
@@ -35,14 +36,14 @@ const formatUpdatedAt = (value: string) => new Date(value).toLocaleString("en-US
   minute: "2-digit",
 });
 
-export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPackage, onUpdate }) => {
+export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPackage, images = [], onUpdate }) => {
   const queryClient = useQueryClient();
   const { data: oilInventory = [], isLoading: oilInventoryLoading, isError: oilInventoryError } = useQuery({
     queryKey: ["oil-inventory", customer.franchise ?? "current"],
     queryFn: () => getTreatmentOilInventory(customer.franchise ?? undefined),
   });
   const periodicDays = useMemo(() => {
-    const maxUploadedDay = (treatmentPackage.images || []).reduce(
+    const maxUploadedDay = images.reduce(
       (max, img) => (img.day_number && img.day_number > max ? img.day_number : max),
       0,
     );
@@ -53,7 +54,7 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPack
       days.push(d);
     }
     return days;
-  }, [treatmentPackage.images]);
+  }, [images]);
 
   const [selectedDay, setSelectedDay] = useState<number>(1);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -119,7 +120,7 @@ export const PeriodicImageUploader: React.FC<Props> = ({ customer, treatmentPack
     };
   }, [isCameraOpen]);
 
-  const sessionsByDay = (treatmentPackage.images || []).reduce<Record<number, TreatmentImage[]>>((acc, session) => {
+  const sessionsByDay = images.reduce<Record<number, TreatmentImage[]>>((acc, session) => {
     if (session.day_number !== null) (acc[session.day_number] ||= []).push(session);
     return acc;
   }, {});

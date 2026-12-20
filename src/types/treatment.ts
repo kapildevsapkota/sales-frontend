@@ -31,6 +31,8 @@ export interface TreatmentImage {
   day_number: number | null;
   files: TreatmentImageFile[];
   oil_quantity_used: string;
+  service_by?: number | null;
+  service_by_details?: ServiceByUser | null;
   created_at: string;
   updated_at: string;
 }
@@ -148,13 +150,14 @@ export interface TreatmentPackage {
   payment_method_display?: string | null;
   reason?: string | null;
   payment_screenshot?: string | null;
+  is_active: boolean;
   service_by?: number | null;
   service_by_details?: ServiceByUser | null;
-  images: TreatmentImage[];
-  payment_history: PaymentRecord[];
   created_at: string;
   updated_at: string;
 }
+
+export type ActiveTreatmentPackage = Omit<TreatmentPackage, "service_by_details">;
 
 export interface CustomerTreatment {
   id: number;
@@ -177,9 +180,8 @@ export interface CustomerTreatment {
   franchise_details?: FranchiseDetails | null;
   service_by?: number | null;
   service_by_details?: ServiceByUser | null;
+  active_package?: ActiveTreatmentPackage | null;
   packages: TreatmentPackage[];
-  images: TreatmentImage[];
-  payment_history: PaymentRecord[];
   created_at: string;
   updated_at: string;
 }
@@ -191,6 +193,7 @@ export interface CustomerPackageSummary {
   package?: PackageChoice | null;
   package_display?: string | null;
   total_months?: number;
+  is_active?: boolean;
 }
 
 export interface CustomerTreatmentListItem {
