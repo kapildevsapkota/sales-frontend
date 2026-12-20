@@ -251,19 +251,15 @@ export default function TreatmentStaffManager({
         </div>
         {!pathname.startsWith("/treatment-admin") && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={() =>
-                router.push(
-                  pathname.startsWith("/admin/treatments")
-                    ? "/admin/treatments/transfers"
-                    : "/treatment-staff/transfers",
-                )
-              }
-              className="cursor-pointer gap-2"
-            >
-              Transfer Logs
-            </Button>
+            {pathname.startsWith("/admin/treatments") && (
+              <Button
+                variant="outline"
+                onClick={() => router.push("/admin/treatments/transfers")}
+                className="cursor-pointer gap-2"
+              >
+                Transfer Logs
+              </Button>
+            )}
             {pathname.startsWith("/admin/treatments") && (
               <Button
                 variant="outline"

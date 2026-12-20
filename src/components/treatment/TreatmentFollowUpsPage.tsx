@@ -65,22 +65,6 @@ export default function TreatmentFollowUpsPage() {
             Customers whose next scheduled image/treatment day is tomorrow, today, or overdue.
           </p>
         </div>
-        {!pathname.startsWith("/admin/treatments") && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() =>
-              router.push(
-                pathname.startsWith("/treatment-admin")
-                  ? "/treatment-admin/dashboard"
-                  : "/treatment-staff/dashboard",
-              )
-            }
-            className="gap-2"
-          >
-            <ArrowLeft className="h-4 w-4" /> Back
-          </Button>
-        )}
       </div>
 
       <Card className="border-gray-200 shadow-sm">
@@ -218,13 +202,12 @@ export default function TreatmentFollowUpsPage() {
                     </td>
                     <td className="px-6 py-4">
                       <span
-                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                          item.customer?.payment_status === "Paid"
-                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                            : item.customer?.payment_status === "Partial"
-                              ? "border-amber-200 bg-amber-50 text-amber-700"
-                              : "border-rose-200 bg-rose-50 text-rose-700"
-                        }`}
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${item.customer?.payment_status === "Paid"
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : item.customer?.payment_status === "Partial"
+                            ? "border-amber-200 bg-amber-50 text-amber-700"
+                            : "border-rose-200 bg-rose-50 text-rose-700"
+                          }`}
                       >
                         {item.customer?.payment_status || "Pending"}
                       </span>
