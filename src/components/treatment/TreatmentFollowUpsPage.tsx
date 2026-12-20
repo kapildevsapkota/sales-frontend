@@ -27,6 +27,7 @@ const STATUS_LABEL: Record<FollowUpStatus, string> = {
 export default function TreatmentFollowUpsPage() {
   const router = useRouter();
   const pathname = usePathname();
+  const showFranchiseColumn = pathname.startsWith("/treatment-admin");
   const [search, setSearch] = useState("");
   const [treatmentType, setTreatmentType] = useState<
     "" | "package_member" | "bottle_member"
@@ -134,6 +135,9 @@ export default function TreatmentFollowUpsPage() {
                 <tr>
                   <th className="px-6 py-3.5">Date</th>
                   <th className="px-6 py-3.5">Customer</th>
+                  {showFranchiseColumn && (
+                    <th className="px-6 py-3.5">Franchise</th>
+                  )}
                   <th className="px-6 py-3.5">Treatment Type</th>
                   <th className="px-6 py-3.5">Total / Paid</th>
                   <th className="px-6 py-3.5">Status</th>
@@ -182,6 +186,11 @@ export default function TreatmentFollowUpsPage() {
                         </span>
                       </div>
                     </td>
+                    {showFranchiseColumn && (
+                      <td className="whitespace-nowrap px-6 py-4 text-gray-700">
+                        {item.customer?.franchise_details?.name || "—"}
+                      </td>
+                    )}
                     <td className="px-6 py-4">
                       <div className="flex flex-col">
                         <span className="font-medium text-gray-800">
