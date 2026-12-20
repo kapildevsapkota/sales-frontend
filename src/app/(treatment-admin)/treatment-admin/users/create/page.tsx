@@ -8,7 +8,7 @@ export default function CreateTreatmentStaffPage() {
     <CreateAccountForm
       allowedRoles={[Role.TreatmentStaff]}
       defaultRole={Role.TreatmentStaff}
-      successRedirect="/treatment-admin/dashboard"
+      successRedirect="/treatment-admin/users"
     />
   );
 }

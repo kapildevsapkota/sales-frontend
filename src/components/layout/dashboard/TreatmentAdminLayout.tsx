@@ -110,8 +110,8 @@ export default function TreatmentAdminLayout({
       active: pathname.startsWith("/treatment-admin/transfers"),
     },
     {
-      label: "Create Treatment Staff",
-      href: "/treatment-admin/users/create",
+      label: "Treatment Staff",
+      href: "/treatment-admin/users",
       active: pathname.startsWith("/treatment-admin/users"),
     },
   ];
