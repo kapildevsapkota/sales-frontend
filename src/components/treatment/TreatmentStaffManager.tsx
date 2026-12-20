@@ -264,19 +264,15 @@ export default function TreatmentStaffManager({
             >
               Transfer Logs
             </Button>
-            <Button
-              variant="outline"
-              onClick={() =>
-                router.push(
-                  pathname.startsWith("/admin/treatments")
-                    ? "/admin/treatments/reports"
-                    : "/admin/treatments/reports",
-                )
-              }
-              className="cursor-pointer gap-2"
-            >
-              Reports
-            </Button>
+            {pathname.startsWith("/admin/treatments") && (
+              <Button
+                variant="outline"
+                onClick={() => router.push("/admin/treatments/reports")}
+                className="cursor-pointer gap-2"
+              >
+                Reports
+              </Button>
+            )}
             <Button
               variant="outline"
               onClick={() =>
