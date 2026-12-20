@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePathname, useRouter } from "next/navigation";
 import {
   createTreatmentReport,
   deleteTreatmentReport,
@@ -23,7 +24,7 @@ import {
 import { toast } from "sonner";
 import DateRangePicker from "@/components/ui/date-range-picker";
 import { DateRange } from "react-day-picker";
-import { Download, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, Download, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
 const toYmd = (d?: Date) =>
   d
@@ -51,6 +52,8 @@ const emptyForm = (): TreatmentReportPayload => ({
 export default function TreatmentReportsPage({
   showFranchiseColumn = false,
 }: TreatmentReportsPageProps) {
+  const router = useRouter();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [dateRange, setDateRange] = useState<DateRange | undefined>(() => {
@@ -173,6 +176,16 @@ export default function TreatmentReportsPage({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {!pathname.startsWith("/admin/treatments") && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => router.push("/treatment-admin/dashboard")}
+              className="cursor-pointer gap-2"
+            >
+              <ArrowLeft className="h-4 w-4" /> Back
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"

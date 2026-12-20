@@ -8,7 +8,7 @@ import type { FollowUpStatus } from "@/types/followUp";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Phone, Search } from "lucide-react";
+import { ArrowLeft, Loader2, Phone, Search } from "lucide-react";
 
 const STATUS_BADGE: Record<FollowUpStatus, string> = {
   overdue: "bg-rose-50 text-rose-700 border-rose-200",
@@ -64,6 +64,22 @@ export default function TreatmentFollowUpsPage() {
             Customers whose next scheduled image/treatment day is tomorrow, today, or overdue.
           </p>
         </div>
+        {!pathname.startsWith("/admin/treatments") && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              router.push(
+                pathname.startsWith("/treatment-admin")
+                  ? "/treatment-admin/dashboard"
+                  : "/treatment-staff/dashboard",
+              )
+            }
+            className="gap-2"
+          >
+            <ArrowLeft className="h-4 w-4" /> Back
+          </Button>
+        )}
       </div>
 
       <Card className="border-gray-200 shadow-sm">

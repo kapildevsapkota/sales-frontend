@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { getCustomerTransferLogs } from "@/api/treatment";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,7 +19,6 @@ const toIsoEnd = (d?: Date) =>
   d ? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999).toISOString() : undefined;
 
 export default function CustomerTransferLogsPage() {
-  const router = useRouter();
   const pathname = usePathname();
   const [search, setSearch] = useState("");
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
@@ -50,14 +50,14 @@ export default function CustomerTransferLogsPage() {
     <div className="space-y-6">
       <div className="flex items-center gap-3">
         {pathname.startsWith("/admin/treatments") && (
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => router.back()}
-            className="cursor-pointer rounded-full"
+          <Link
+            href="/admin/treatments"
+            aria-label="Back to treatments"
+            title="Back to treatments"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100"
           >
             <ArrowLeft className="h-5 w-5" />
-          </Button>
+          </Link>
         )}
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">
