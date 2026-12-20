@@ -105,6 +105,9 @@ interface CreateAccountFormProps {
   initialValues?: CreateUserFormData;
   isEditMode?: boolean;
   userId?: string;
+  allowedRoles?: Role[];
+  defaultRole?: Role;
+  successRedirect?: string;
 }
 
 // Helper to clean form data based on role
@@ -130,6 +133,9 @@ export default function CreateAccountForm({
   initialValues,
   isEditMode = false,
   userId,
+  allowedRoles,
+  defaultRole,
+  successRedirect,
 }: CreateAccountFormProps) {
   const { user } = useAuth();
   const router = useRouter();
@@ -142,7 +148,7 @@ export default function CreateAccountForm({
   const form = useForm<CreateUserFormData>({
     resolver: zodResolver(formSchema),
     defaultValues: initialValues || {
-      role: undefined,
+      role: defaultRole ?? allowedRoles?.[0],
       distributor: null,
       franchise: null,
       first_name: "",
@@ -154,6 +160,12 @@ export default function CreateAccountForm({
       factory: null,
     },
   });
+
+  useEffect(() => {
+    if (!isEditMode && allowedRoles?.length === 1) {
+      form.setValue("role", allowedRoles[0], { shouldValidate: true });
+    }
+  }, [allowedRoles, form, isEditMode]);
   // Token retrieval will be moved to where it's used to be SSR-safe
 
   useEffect(() => {
@@ -299,7 +311,9 @@ export default function CreateAccountForm({
         variant: "default",
       });
 
-      if (user?.role === Role.SuperAdmin) {
+      if (successRedirect) {
+        router.push(successRedirect);
+      } else if (user?.role === Role.SuperAdmin) {
         router.push("/super-admin/usermanagement");
       } else {
         router.push("/admin/usermanagement");
@@ -319,6 +333,7 @@ export default function CreateAccountForm({
 
   const getRoleOptions = () => {
     if (!user) return [];
+    if (allowedRoles) return allowedRoles;
 
     let options: string[] = [];
     switch (user.role) {
@@ -336,6 +351,9 @@ export default function CreateAccountForm({
         break;
       case Role.Franchise:
         options = [Role.SalesPerson, Role.Packaging, Role.TreatmentStaff];
+        break;
+      case Role.TreatmentAdmin:
+        options = [Role.TreatmentStaff];
         break;
       default:
         options = [];
@@ -531,33 +549,56 @@ export default function CreateAccountForm({
                     <FormField
                       control={form.control}
                       name="role"
+                      defaultValue={
+                        allowedRoles?.length === 1 ? allowedRoles[0] : undefined
+                      }
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel className="text-sm font-medium text-gray-700">
                             Role
                           </FormLabel>
-                          <Select
-                            onValueChange={(value) => {
-                              field.onChange(value);
-                              form.setValue("distributor", null);
-                              form.setValue("franchise", null);
-                              form.setValue("factory", null);
-                            }}
-                            value={field.value}
-                          >
-                            <FormControl>
-                              <SelectTrigger className="h-11 border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
-                                <SelectValue placeholder="Select a role" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent className="shadow-lg border-gray-200">
-                              {getRoleOptions().map((role) => (
-                                <SelectItem key={role} value={role}>
-                                  {role}
+                          {allowedRoles?.length === 1 ? (
+                            <Select
+                              value={field.value ?? allowedRoles[0]}
+                              onValueChange={field.onChange}
+                            >
+                              <FormControl>
+                                <SelectTrigger
+                                  className="h-11 rounded-md border-gray-300 bg-gray-50"
+                                >
+                                  <SelectValue>{allowedRoles[0]}</SelectValue>
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value={allowedRoles[0]}>
+                                  {allowedRoles[0]}
                                 </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                              </SelectContent>
+                            </Select>
+                          ) : (
+                            <Select
+                              onValueChange={(value) => {
+                                field.onChange(value);
+                                form.setValue("distributor", null);
+                                form.setValue("franchise", null);
+                                form.setValue("factory", null);
+                              }}
+                              value={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger className="h-11 border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                                  <SelectValue placeholder="Select a role" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent className="shadow-lg border-gray-200">
+                                {getRoleOptions().map((role) => (
+                                  <SelectItem key={role} value={role}>
+                                    {role}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          )}
                           <FormMessage className="text-red-500" />
                         </FormItem>
                       )}

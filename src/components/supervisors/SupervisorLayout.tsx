@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Package, LogOut, Boxes } from "lucide-react";
+import { Package, Boxes } from "lucide-react";
 import { useAuth, Role } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
+import { UserProfileDropdown } from "@/components/ui/user-profile-dropdown";
 
 export function SupervisorLayout({
   children,
@@ -16,7 +16,7 @@ export function SupervisorLayout({
   role?: Role;
   title?: string;
 }) {
-  const { user, isLoading, logout } = useAuth();
+  const { user, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const supervisorRole = role ?? (pathname.startsWith("/inventory-supervisor")
@@ -118,18 +118,7 @@ export function SupervisorLayout({
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden text-sm font-medium text-gray-700 sm:inline">
-              {user.first_name} {user.last_name}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => logout()}
-              className="gap-1.5"
-            >
-              <LogOut className="h-4 w-4" />
-              Sign out
-            </Button>
+            <UserProfileDropdown variant="compact" showAdminSettings={false} />
           </div>
         </div>
       </header>

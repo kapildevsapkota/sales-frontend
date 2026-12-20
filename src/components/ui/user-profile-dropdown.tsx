@@ -18,11 +18,13 @@ import { useRouter } from "next/navigation";
 interface UserProfileDropdownProps {
   className?: string;
   variant?: "default" | "compact";
+  showAdminSettings?: boolean;
 }
 
 export function UserProfileDropdown({
   className,
   variant = "default",
+  showAdminSettings = true,
 }: UserProfileDropdownProps) {
   const { user, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
@@ -113,22 +115,26 @@ export function UserProfileDropdown({
             <Settings className="mr-2 h-4 w-4" />
             <span>Change Password</span>
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleYdmConfig}>
-            <Settings className="mr-2 h-4 w-4" />
-            <span>YDM Config</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleDashConfig}>
-            <Settings className="mr-2 h-4 w-4" />
-            <span>Dash Config</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={handlePicknDropConfig}>
-            <Settings className="mr-2 h-4 w-4" />
-            <span>PicknDrop Config</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleFestConfig}>
-            <Settings className="mr-2 h-4 w-4" />
-            <span>Fest Settings</span>
-          </DropdownMenuItem>
+          {showAdminSettings && (
+            <>
+              <DropdownMenuItem onClick={handleYdmConfig}>
+                <Settings className="mr-2 h-4 w-4" />
+                <span>YDM Config</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleDashConfig}>
+                <Settings className="mr-2 h-4 w-4" />
+                <span>Dash Config</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handlePicknDropConfig}>
+                <Settings className="mr-2 h-4 w-4" />
+                <span>PicknDrop Config</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleFestConfig}>
+                <Settings className="mr-2 h-4 w-4" />
+                <span>Fest Settings</span>
+              </DropdownMenuItem>
+            </>
+          )}
           <DropdownMenuItem
             onClick={handleLogout}
             className="text-red-600 dark:text-red-400"
@@ -194,24 +200,28 @@ export function UserProfileDropdown({
           <span className="cursor-pointer">Change Password</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={handleYdmConfig}>
-          <Settings className="mr-2 h-4 w-4" />
-          <span>YDM Config</span>
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleDashConfig}>
-          <Settings className="mr-2 h-4 w-4" />
-          <span>Dash Config</span>
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handlePicknDropConfig}>
-          <Settings className="mr-2 h-4 w-4" />
-          <span>PicknDrop Config</span>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={handleFestConfig}>
-          <Settings2 className="mr-2 h-4 w-4" />
-          <span>Fest Settings</span>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
+        {showAdminSettings && (
+          <>
+            <DropdownMenuItem onClick={handleYdmConfig}>
+              <Settings className="mr-2 h-4 w-4" />
+              <span>YDM Config</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleDashConfig}>
+              <Settings className="mr-2 h-4 w-4" />
+              <span>Dash Config</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handlePicknDropConfig}>
+              <Settings className="mr-2 h-4 w-4" />
+              <span>PicknDrop Config</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleFestConfig}>
+              <Settings2 className="mr-2 h-4 w-4" />
+              <span>Fest Settings</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuItem
           onClick={handleLogout}
           className="text-red-600 dark:text-red-400 cursor-pointer hover:bg-red-500 hover:text-white"

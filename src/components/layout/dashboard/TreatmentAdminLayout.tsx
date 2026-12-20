@@ -4,11 +4,12 @@ import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
-import { useAuth } from "@/contexts/AuthContext";
+import { Role, useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { LogOut, Menu } from "lucide-react";
+import { UserProfileDropdown } from "@/components/ui/user-profile-dropdown";
 
 export default function TreatmentAdminLayout({
   children,
@@ -34,6 +35,28 @@ export default function TreatmentAdminLayout({
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-teal-600 border-t-transparent" />
+      </div>
+    );
+  }
+
+  const roleMatches = String(user.role).replace(/[\s_-]/g, "").toLowerCase() ===
+    String(Role.TreatmentAdmin).replace(/[\s_-]/g, "").toLowerCase();
+
+  if (!roleMatches) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
+        <div className="text-center">
+          <h1 className="text-xl font-semibold text-gray-900">Access denied</h1>
+          <p className="mt-2 text-sm text-gray-600">
+            This page requires a Treatment Admin account.
+          </p>
+          <Link
+            href="/dashboard"
+            className="mt-4 inline-flex rounded-md bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700"
+          >
+            Go to your dashboard
+          </Link>
+        </div>
       </div>
     );
   }
@@ -81,6 +104,11 @@ export default function TreatmentAdminLayout({
       href: "/treatment-admin/transfers",
       active: pathname.startsWith("/treatment-admin/transfers"),
     },
+    {
+      label: "Create Treatment Staff",
+      href: "/treatment-admin/users/create",
+      active: pathname.startsWith("/treatment-admin/users"),
+    },
   ];
 
   return (
@@ -124,17 +152,11 @@ export default function TreatmentAdminLayout({
               <span className="text-sm text-gray-600">
                 Hi, <strong className="text-gray-800">{user?.first_name || user?.username}</strong>
               </span>
-              <Button
-                onClick={() => logout()}
-                variant="outline"
-                size="sm"
-                className="cursor-pointer gap-1.5 border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-              >
-                <LogOut className="h-4 w-4" /> Logout
-              </Button>
+              <UserProfileDropdown variant="compact" showAdminSettings={false} />
             </div>
 
             <div className="flex items-center md:hidden">
+              <UserProfileDropdown variant="compact" showAdminSettings={false} />
               <Sheet open={open} onOpenChange={setOpen}>
                 <SheetTrigger asChild>
                   <Button variant="ghost" size="icon" className="cursor-pointer">
