@@ -37,7 +37,7 @@ export default function CustomerComplaintsSection({
   const [comment, setComment] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isSuccess } = useQuery({
     queryKey: ["complaints", { customerTreatmentId }],
     queryFn: () =>
       getComplaints({
@@ -88,6 +88,8 @@ export default function CustomerComplaintsSection({
   });
 
   const complaints = data?.results ?? [];
+
+  if (isSuccess && complaints.length === 0) return null;
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();

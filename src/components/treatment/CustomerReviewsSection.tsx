@@ -19,7 +19,7 @@ export default function CustomerReviewsSection({
 }: CustomerReviewsSectionProps) {
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isSuccess } = useQuery({
     queryKey: ["customer-reviews", { customerTreatmentId }],
     queryFn: () =>
       getCustomerReviews({
@@ -40,6 +40,8 @@ export default function CustomerReviewsSection({
   });
 
   const reviews = data?.results ?? [];
+
+  if (isSuccess && reviews.length === 0) return null;
 
   return (
     <Card className="border-gray-200 shadow-sm">
