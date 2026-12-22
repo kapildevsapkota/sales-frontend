@@ -8,9 +8,13 @@ import { Stats } from "@/components/stats";
 import { DashboardBarchart } from "@/components/dashboard/DashboardBarchart";
 import { UserProfileDropdown } from "@/components/ui/user-profile-dropdown";
 import { SalesProductTable } from "@/components/dashboard/sales-product-table";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function SalesDashboard() {
   const router = useRouter();
+  const { user } = useAuth();
+  const isSankhamulFranchise =
+    user?.franchise_name?.trim().toLowerCase() === "sankhamul";
 
   const handleCreateOrder = () => {
     router.push("/sales/create");
@@ -28,7 +32,11 @@ export default function SalesDashboard() {
         </h1>
         <UserProfileDropdown />
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+      <div
+        className={`grid grid-cols-1 ${
+          isSankhamulFranchise ? "md:grid-cols-3" : "md:grid-cols-2"
+        } gap-10`}
+      >
         <motion.div
           whileHover={{
             scale: 1.04,
@@ -73,28 +81,30 @@ export default function SalesDashboard() {
             </CardContent>
           </Card>
         </motion.div>
-        <motion.div
-          whileHover={{
-            scale: 1.04,
-            boxShadow: "0 8px 32px rgba(245,158,11,0.15)",
-          }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => router.push("/sales/offline-sales")}
-        >
-          <Card className="cursor-pointer bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 text-white shadow-xl border-0 transition-transform duration-200 hover:shadow-2xl">
-            <CardHeader className="flex flex-col items-center">
-              <CardTitle className="text-2xl font-semibold tracking-wide">
-                Offline Sales
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col items-center justify-center py-8">
-              <Store className="h-20 w-20 mb-4 drop-shadow-lg" />
-              <span className="text-lg opacity-80">
-                Manage offline customers &amp; orders
-              </span>
-            </CardContent>
-          </Card>
-        </motion.div>
+        {isSankhamulFranchise && (
+          <motion.div
+            whileHover={{
+              scale: 1.04,
+              boxShadow: "0 8px 32px rgba(245,158,11,0.15)",
+            }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => router.push("/sales/offline-sales")}
+          >
+            <Card className="cursor-pointer bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 text-white shadow-xl border-0 transition-transform duration-200 hover:shadow-2xl">
+              <CardHeader className="flex flex-col items-center">
+                <CardTitle className="text-2xl font-semibold tracking-wide">
+                  Offline Sales
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col items-center justify-center py-8">
+                <Store className="h-20 w-20 mb-4 drop-shadow-lg" />
+                <span className="text-lg opacity-80">
+                  Manage offline customers &amp; orders
+                </span>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
       </div>
       <div className="mt-10">
         <Stats />
