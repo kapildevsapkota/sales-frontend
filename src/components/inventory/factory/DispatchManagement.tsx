@@ -87,17 +87,17 @@ export default function DispatchManagement() {
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
     const { data: inventoryData } = useSWR<{ inventory: InventoryItem[] }>(
-        "https://sales.baliyoventures.com/api/sales/factory-inventory/?status=ready_to_dispatch",
+        "https://unfortunately-eating-martial-robin.trycloudflare.com/api/sales/factory-inventory/?status=ready_to_dispatch",
         fetcher
     );
 
     const { data: franchiseData } = useSWR<Franchise[] | { results: Franchise[] }>(
-        "https://sales.baliyoventures.com/api/account/my-franchises",
+        "https://unfortunately-eating-martial-robin.trycloudflare.com/api/account/my-franchises",
         fetcher
     );
 
     const { data: requestsData, mutate: mutateRequests } = useSWR<PaginatedResponse<InventoryRequest>>(
-        `https://sales.baliyoventures.com/api/sales/inventory-request/?page=${page}`,
+        `https://unfortunately-eating-martial-robin.trycloudflare.com/api/sales/inventory-request/?page=${page}`,
         fetcher
     );
 

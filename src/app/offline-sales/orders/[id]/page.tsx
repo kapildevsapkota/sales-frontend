@@ -39,6 +39,7 @@ import {
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { isAxiosError } from "axios";
+import { RecordPaymentDialog } from "@/components/offline-sales/RecordPaymentDialog";
 
 export default function OfflineOrderDetailPage() {
   const params = useParams();
@@ -48,6 +49,7 @@ export default function OfflineOrderDetailPage() {
   const [order, setOrder] = useState<OfflineOrder | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [isRecordPaymentOpen, setIsRecordPaymentOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
   // Lightbox for payment screenshot
@@ -413,9 +415,21 @@ export default function OfflineOrderDetailPage() {
                       <Receipt className="h-4 w-4 text-emerald-600" />
                       Payment History ({order.payment_history?.length || 0})
                     </CardTitle>
-                    <span className="text-xs text-emerald-600 font-semibold">
-                      Total Paid: Rs. {paid.toLocaleString()}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-emerald-600 font-semibold">
+                        Total Paid: Rs. {paid.toLocaleString()}
+                      </span>
+                      {order.order_status !== "Cancelled" && remaining > 0 && (
+                        <Button
+                          size="sm"
+                          className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg gap-1.5 text-xs"
+                          onClick={() => setIsRecordPaymentOpen(true)}
+                        >
+                          <CreditCard className="h-3.5 w-3.5" />
+                          Record Payment
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
@@ -639,6 +653,13 @@ export default function OfflineOrderDetailPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <RecordPaymentDialog
+        open={isRecordPaymentOpen}
+        onOpenChange={setIsRecordPaymentOpen}
+        order={order}
+        onSuccess={fetchOrderDetail}
+      />
     </div>
   );
 }

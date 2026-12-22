@@ -30,9 +30,11 @@ import {
   Phone,
   Clock,
   CheckCircle2,
+  CreditCard,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
+import { RecordPaymentDialog } from "@/components/offline-sales/RecordPaymentDialog";
 
 export function OfflineOrdersTable() {
   const router = useRouter();
@@ -43,6 +45,7 @@ export function OfflineOrdersTable() {
 
   const [searchTerm, setSearchTerm] = useState<string>("");
   const debouncedSearch = useDebounce(searchTerm, 400);
+  const [paymentOrder, setPaymentOrder] = useState<OfflineOrder | null>(null);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -447,19 +450,36 @@ export function OfflineOrdersTable() {
                         className="py-3.5 px-4 text-center"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <Link
-                          href={`/offline-sales/orders/${order.order_code}`}
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-slate-500 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/40 rounded-lg"
-                            title="View order details"
+                        <div className="flex items-center justify-center gap-1">
+                          {order.order_status !== "Cancelled" &&
+                            parseFloat(order.remaining_amount || "0") > 0 && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-lg"
+                                title="Record payment"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPaymentOrder(order);
+                                }}
+                              >
+                                <CreditCard className="h-4 w-4" />
+                              </Button>
+                            )}
+                          <Link
+                            href={`/offline-sales/orders/${order.order_code}`}
+                            onClick={(e) => e.stopPropagation()}
                           >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                        </Link>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-slate-500 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/40 rounded-lg"
+                              title="View order details"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                          </Link>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -542,6 +562,15 @@ export function OfflineOrdersTable() {
           </div>
         </div>
       </div>
+
+      <RecordPaymentDialog
+        open={Boolean(paymentOrder)}
+        onOpenChange={(open) => {
+          if (!open) setPaymentOrder(null);
+        }}
+        order={paymentOrder}
+        onSuccess={() => fetchOrders(currentPage)}
+      />
     </div>
   );
 }

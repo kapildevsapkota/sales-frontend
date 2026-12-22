@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { ShoppingBag, FileText } from "lucide-react";
+import { ShoppingBag, FileText, Store } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Stats } from "@/components/stats";
 import { DashboardBarchart } from "@/components/dashboard/DashboardBarchart";
@@ -28,7 +28,7 @@ export default function SalesDashboard() {
         </h1>
         <UserProfileDropdown />
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
         <motion.div
           whileHover={{
             scale: 1.04,
@@ -69,6 +69,28 @@ export default function SalesDashboard() {
               <FileText className="h-20 w-20 mb-4 drop-shadow-lg" />
               <span className="text-lg opacity-80">
                 Browse and manage orders
+              </span>
+            </CardContent>
+          </Card>
+        </motion.div>
+        <motion.div
+          whileHover={{
+            scale: 1.04,
+            boxShadow: "0 8px 32px rgba(245,158,11,0.15)",
+          }}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => router.push("/sales/offline-sales")}
+        >
+          <Card className="cursor-pointer bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 text-white shadow-xl border-0 transition-transform duration-200 hover:shadow-2xl">
+            <CardHeader className="flex flex-col items-center">
+              <CardTitle className="text-2xl font-semibold tracking-wide">
+                Offline Sales
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col items-center justify-center py-8">
+              <Store className="h-20 w-20 mb-4 drop-shadow-lg" />
+              <span className="text-lg opacity-80">
+                Manage offline customers &amp; orders
               </span>
             </CardContent>
           </Card>

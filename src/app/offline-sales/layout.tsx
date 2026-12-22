@@ -33,7 +33,11 @@ export default function OfflineSalesLayout({
   // If user is not logged in or not in access list
   if (!user || !hasAccess) {
     const dashboardRoute =
-      user?.role === Role.SuperAdmin ? "/super-admin" : "/admin";
+      user?.role === Role.SuperAdmin
+        ? "/super-admin"
+        : user?.role === Role.SalesPerson
+        ? "/sales/dashboard"
+        : "/admin";
 
     return (
       <div className="flex flex-col min-h-screen items-center justify-center bg-gradient-to-br from-purple-50 via-slate-50 to-indigo-50 dark:from-neutral-950 dark:to-neutral-900 px-4">
