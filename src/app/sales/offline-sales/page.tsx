@@ -2,16 +2,28 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ClipboardList, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  ClipboardList,
+  Users,
+  UserPlus,
+  ShoppingBag,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UserProfileDropdown } from "@/components/ui/user-profile-dropdown";
 import { OfflineOrdersTable } from "@/components/offline-sales/orders/offline-orders-table";
 import { OfflineCustomersView } from "@/components/offline-sales/customers/offline-customers-view";
+import { CreateOfflineCustomerDialog } from "@/components/offline-sales/CreateOfflineCustomerDialog";
+import { CreateOfflineOrderDialog } from "@/components/offline-sales/CreateOfflineOrderDialog";
 
 type ActiveTab = "orders" | "customers";
 
 export default function SalesOfflineSalesPage() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("orders");
+  const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
+  const [isCreateOrderOpen, setIsCreateOrderOpen] = useState(false);
+  const [ordersRefreshKey, setOrdersRefreshKey] = useState(0);
+  const [customersRefreshKey, setCustomersRefreshKey] = useState(0);
 
   return (
     <div className="container mx-auto px-2 sm:px-4 md:px-6 py-6 space-y-6">
@@ -26,7 +38,7 @@ export default function SalesOfflineSalesPage() {
           <h1 className="text-2xl font-bold tracking-tight">Offline Sales</h1>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="inline-flex rounded-xl bg-slate-100 dark:bg-neutral-800 p-1">
             <button
               type="button"
@@ -53,11 +65,50 @@ export default function SalesOfflineSalesPage() {
               Customers
             </button>
           </div>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setIsAddCustomerOpen(true)}
+            className="gap-1.5 rounded-xl"
+          >
+            <UserPlus className="h-4 w-4" />
+            Add Customer
+          </Button>
+
+          <Button
+            size="sm"
+            onClick={() => setIsCreateOrderOpen(true)}
+            className="gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white"
+          >
+            <ShoppingBag className="h-4 w-4" />
+            Create Order
+          </Button>
+
           <UserProfileDropdown />
         </div>
       </div>
 
-      {activeTab === "orders" ? <OfflineOrdersTable /> : <OfflineCustomersView />}
+      {activeTab === "orders" ? (
+        <OfflineOrdersTable key={ordersRefreshKey} />
+      ) : (
+        <OfflineCustomersView key={customersRefreshKey} />
+      )}
+
+      <CreateOfflineCustomerDialog
+        open={isAddCustomerOpen}
+        onOpenChange={setIsAddCustomerOpen}
+        onSuccess={() => setCustomersRefreshKey((k) => k + 1)}
+      />
+
+      <CreateOfflineOrderDialog
+        open={isCreateOrderOpen}
+        onOpenChange={setIsCreateOrderOpen}
+        onSuccess={() => {
+          setOrdersRefreshKey((k) => k + 1);
+          setCustomersRefreshKey((k) => k + 1);
+        }}
+      />
     </div>
   );
 }
