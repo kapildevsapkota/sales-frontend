@@ -93,7 +93,7 @@ const ActivityLog = ({
 
   const getInitialUrl = () => {
     const urlObj = new URL(
-      "https://unfortunately-eating-martial-robin.trycloudflare.com/api/sales/user-inventory-logs/",
+      "https://sales.baliyoventures.com/api/sales/user-inventory-logs/",
     );
     if (inventoryId) {
       urlObj.searchParams.set("inventory_id", inventoryId.toString());
@@ -128,7 +128,7 @@ const ActivityLog = ({
           }
         }
 
-        const url = `https://unfortunately-eating-martial-robin.trycloudflare.com/api/sales/inventory-date-product/?date=${encodeURIComponent(
+        const url = `https://sales.baliyoventures.com/api/sales/inventory-date-product/?date=${encodeURIComponent(
           date,
         )}`;
         const response = await fetch(url, {

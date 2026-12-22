@@ -79,7 +79,7 @@ const AddProduct: React.FC<AddProductProps> = ({ onClose, onProductAdded }) => {
       try {
         // Fetch products
         const productsResponse = await fetch(
-          "https://unfortunately-eating-martial-robin.trycloudflare.com/api/sales/all-products/?status=finished_product",
+          "https://sales.baliyoventures.com/api/sales/all-products/?status=finished_product",
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
@@ -124,7 +124,7 @@ const AddProduct: React.FC<AddProductProps> = ({ onClose, onProductAdded }) => {
     try {
       const productId = Number.parseInt(values.product);
       const response = await fetch(
-        "https://unfortunately-eating-martial-robin.trycloudflare.com/api/sales/inventory/",
+        "https://sales.baliyoventures.com/api/sales/inventory/",
         {
           method: "POST",
           headers: {
