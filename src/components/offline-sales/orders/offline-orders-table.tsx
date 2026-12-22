@@ -36,7 +36,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import { RecordPaymentDialog } from "@/components/offline-sales/RecordPaymentDialog";
 
-export function OfflineOrdersTable() {
+interface OfflineOrdersTableProps {
+  orderDetailBasePath?: string;
+}
+
+export function OfflineOrdersTable({
+  orderDetailBasePath = "/offline-sales/orders",
+}: OfflineOrdersTableProps) {
   const router = useRouter();
   const [orders, setOrders] = useState<OfflineOrder[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -367,12 +373,12 @@ export function OfflineOrdersTable() {
                       key={order.id}
                       className="hover:bg-slate-50/70 dark:hover:bg-neutral-800/50 transition-colors cursor-pointer"
                       onClick={() =>
-                        router.push(`/offline-sales/orders/${order.order_code}`)
+                        router.push(`${orderDetailBasePath}/${order.order_code}`)
                       }
                     >
                       <td className="py-3.5 px-4">
                         <Link
-                          href={`/offline-sales/orders/${order.order_code}`}
+                          href={`${orderDetailBasePath}/${order.order_code}`}
                           onClick={(e) => e.stopPropagation()}
                           className="font-semibold text-purple-700 dark:text-purple-400 hover:underline"
                         >
@@ -467,7 +473,7 @@ export function OfflineOrdersTable() {
                               </Button>
                             )}
                           <Link
-                            href={`/offline-sales/orders/${order.order_code}`}
+                            href={`${orderDetailBasePath}/${order.order_code}`}
                             onClick={(e) => e.stopPropagation()}
                           >
                             <Button

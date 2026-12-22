@@ -38,7 +38,13 @@ import {
 import { toast } from "sonner";
 import { isAxiosError } from "axios";
 
-export function OfflineCustomersView() {
+interface OfflineCustomersViewProps {
+  customerDetailBasePath?: string;
+}
+
+export function OfflineCustomersView({
+  customerDetailBasePath = "/offline-sales/customers",
+}: OfflineCustomersViewProps) {
   const router = useRouter();
   const [customers, setCustomers] = useState<OfflineCustomer[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -146,7 +152,7 @@ export function OfflineCustomersView() {
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   const handleOpenDetails = (cust: OfflineCustomer) => {
-    router.push(`/offline-sales/customers/${cust.id}`);
+    router.push(`${customerDetailBasePath}/${cust.id}`);
   };
 
   return (
@@ -481,7 +487,7 @@ export function OfflineCustomersView() {
                         className="py-3.5 px-4 text-center"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <Link href={`/offline-sales/customers/${cust.id}`} onClick={(e) => e.stopPropagation()}>
+                        <Link href={`${customerDetailBasePath}/${cust.id}`} onClick={(e) => e.stopPropagation()}>
                           <Button
                             variant="ghost"
                             size="icon"

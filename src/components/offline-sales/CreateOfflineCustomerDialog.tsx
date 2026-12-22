@@ -16,10 +16,16 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, UserPlus } from "lucide-react";
 
+export interface CreatedOfflineCustomer {
+  id: number;
+  store_name: string;
+  phone_number: string;
+}
+
 interface CreateOfflineCustomerDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess?: () => void;
+  onSuccess?: (customer?: CreatedOfflineCustomer) => void;
 }
 
 export function CreateOfflineCustomerDialog({
@@ -55,17 +61,20 @@ export function CreateOfflineCustomerDialog({
 
     try {
       setIsSubmitting(true);
-      await api.post("/api/offline-sales/customers/", {
-        store_name: storeName.trim(),
-        contact_person: contactPerson.trim(),
-        phone_number: phoneNumber.trim(),
-        address: address.trim(),
-      });
+      const res = await api.post<CreatedOfflineCustomer>(
+        "/api/offline-sales/customers/",
+        {
+          store_name: storeName.trim(),
+          contact_person: contactPerson.trim(),
+          phone_number: phoneNumber.trim(),
+          address: address.trim(),
+        }
+      );
 
       toast.success("Offline customer created successfully.");
       resetForm();
       onOpenChange(false);
-      onSuccess?.();
+      onSuccess?.(res.data);
     } catch (err: unknown) {
       const errorObj = err as {
         response?: { data?: { detail?: string; error?: string; message?: string } };

@@ -22,7 +22,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Loader2, ShoppingBag, Plus, Trash2 } from "lucide-react";
+import { Loader2, ShoppingBag, Plus, Trash2, UserPlus, Check } from "lucide-react";
+import { useDebounce } from "@/hooks/use-debounce";
+import {
+  CreateOfflineCustomerDialog,
+  type CreatedOfflineCustomer,
+} from "./CreateOfflineCustomerDialog";
 import type { OfflinePaymentMethod } from "./RecordPaymentDialog";
 
 interface CustomerOption {
@@ -32,12 +37,10 @@ interface CustomerOption {
 }
 
 interface InventoryOption {
-  id: number;
-  product_name?: string;
-  product?: { name?: string };
-  name?: string;
-  quantity?: number;
-  stock?: number;
+  inventory_id: number;
+  product_id: number;
+  product_name: string;
+  quantity: number;
 }
 
 interface OrderItemRow {
@@ -58,9 +61,16 @@ export function CreateOfflineOrderDialog({
 }: CreateOfflineOrderDialogProps) {
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [inventoryList, setInventoryList] = useState<InventoryOption[]>([]);
-  const [isLoadingOptions, setIsLoadingOptions] = useState(false);
+  const [isLoadingCustomers, setIsLoadingCustomers] = useState(false);
+  const [isLoadingInventory, setIsLoadingInventory] = useState(false);
 
   const [customerId, setCustomerId] = useState<string>("");
+  const [selectedCustomer, setSelectedCustomer] =
+    useState<CustomerOption | null>(null);
+  const [customerSearch, setCustomerSearch] = useState<string>("");
+  const debouncedCustomerSearch = useDebounce(customerSearch, 300);
+  const [isCustomerDropdownOpen, setIsCustomerDropdownOpen] = useState(false);
+  const [isCreateCustomerOpen, setIsCreateCustomerOpen] = useState(false);
   const [orderDate, setOrderDate] = useState<string>(
     new Date().toISOString().split("T")[0]
   );
@@ -78,37 +88,56 @@ export function CreateOfflineOrderDialog({
   useEffect(() => {
     if (!open) return;
 
-    const loadOptions = async () => {
+    const loadInventory = async () => {
       try {
-        setIsLoadingOptions(true);
-        const [custRes, invRes] = await Promise.all([
-          api.get("/api/offline-sales/customers/", {
-            params: { is_active: true, page_size: 100 },
-          }),
-          api.get("/api/sales/franchise-inventory/"),
-        ]);
-
-        const custData = Array.isArray(custRes.data)
-          ? custRes.data
-          : custRes.data?.results || [];
-        setCustomers(custData);
-
+        setIsLoadingInventory(true);
+        const invRes = await api.get("/api/sales/products/");
         const invData = Array.isArray(invRes.data)
           ? invRes.data
           : invRes.data?.results || [];
         setInventoryList(invData);
       } catch {
-        toast.error("Failed to load customers or inventory.");
+        toast.error("Failed to load products.");
       } finally {
-        setIsLoadingOptions(false);
+        setIsLoadingInventory(false);
       }
     };
 
-    loadOptions();
+    loadInventory();
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const searchCustomers = async () => {
+      try {
+        setIsLoadingCustomers(true);
+        const custRes = await api.get("/api/offline-sales/customers/", {
+          params: {
+            is_active: true,
+            search: debouncedCustomerSearch.trim() || undefined,
+            page_size: 20,
+          },
+        });
+        const custData = Array.isArray(custRes.data)
+          ? custRes.data
+          : custRes.data?.results || [];
+        setCustomers(custData);
+      } catch {
+        toast.error("Failed to search customers.");
+      } finally {
+        setIsLoadingCustomers(false);
+      }
+    };
+
+    searchCustomers();
+  }, [open, debouncedCustomerSearch]);
 
   const resetForm = () => {
     setCustomerId("");
+    setSelectedCustomer(null);
+    setCustomerSearch("");
+    setIsCustomerDropdownOpen(false);
     setOrderDate(new Date().toISOString().split("T")[0]);
     setItems([{ inventory_id: "", quantity: "1" }]);
     setTotalAmount("");
@@ -137,10 +166,7 @@ export function CreateOfflineOrderDialog({
   };
 
   const getInventoryLabel = (inv: InventoryOption) => {
-    const name =
-      inv.product_name || inv.product?.name || inv.name || `Item #${inv.id}`;
-    const stock = inv.quantity ?? inv.stock;
-    return stock !== undefined ? `${name} (Stock: ${stock})` : name;
+    return `${inv.product_name} (Stock: ${inv.quantity})`;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -185,7 +211,13 @@ export function CreateOfflineOrderDialog({
         formData.append("paid_amount", String(paid));
         formData.append("payment_method", paymentMethod);
         if (remarks.trim()) formData.append("remarks", remarks.trim());
-        formData.append("items", JSON.stringify(parsedItems));
+        parsedItems.forEach((item, index) => {
+          formData.append(
+            `items[${index}]inventory_id`,
+            String(item.inventory_id)
+          );
+          formData.append(`items[${index}]quantity`, String(item.quantity));
+        });
         formData.append("payment_screenshot", screenshot);
 
         await api.post("/api/offline-sales/orders/", formData, {
@@ -224,7 +256,7 @@ export function CreateOfflineOrderDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[540px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[95vw] sm:max-w-[540px] max-h-[90vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShoppingBag className="h-5 w-5 text-emerald-600" />
@@ -238,28 +270,88 @@ export function CreateOfflineOrderDialog({
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Customer *</Label>
-              <Select
-                value={customerId}
-                onValueChange={setCustomerId}
-                disabled={isLoadingOptions}
-              >
-                <SelectTrigger>
-                  <SelectValue
-                    placeholder={
-                      isLoadingOptions ? "Loading..." : "Select customer"
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {customers.map((c) => (
-                    <SelectItem key={c.id} value={String(c.id)}>
-                      {c.store_name} ({c.phone_number})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="space-y-1.5 relative">
+              <div className="flex items-center justify-between">
+                <Label>Customer *</Label>
+                <button
+                  type="button"
+                  onClick={() => setIsCreateCustomerOpen(true)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  New Customer
+                </button>
+              </div>
+              <Input
+                value={
+                  selectedCustomer && !isCustomerDropdownOpen
+                    ? `${selectedCustomer.store_name} (${selectedCustomer.phone_number})`
+                    : customerSearch
+                }
+                onFocus={() => {
+                  setIsCustomerDropdownOpen(true);
+                  if (selectedCustomer) {
+                    setCustomerSearch("");
+                  }
+                }}
+                onChange={(e) => {
+                  setCustomerSearch(e.target.value);
+                  setIsCustomerDropdownOpen(true);
+                }}
+                placeholder="Search customer by name or phone..."
+              />
+              {isCustomerDropdownOpen && (
+                <div className="absolute z-50 w-full mt-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-lg max-h-48 overflow-y-auto">
+                  {isLoadingCustomers ? (
+                    <div className="px-3 py-2.5 text-xs text-slate-500 flex items-center gap-2">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Searching...
+                    </div>
+                  ) : customers.length === 0 ? (
+                    <div className="p-3 text-center space-y-2">
+                      <p className="text-xs text-slate-500">
+                        No customer found.
+                      </p>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setIsCustomerDropdownOpen(false);
+                          setIsCreateCustomerOpen(true);
+                        }}
+                        className="h-7 text-xs gap-1"
+                      >
+                        <UserPlus className="h-3.5 w-3.5" />
+                        Create Customer
+                      </Button>
+                    </div>
+                  ) : (
+                    customers.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => {
+                          setCustomerId(String(c.id));
+                          setSelectedCustomer(c);
+                          setIsCustomerDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-slate-100 dark:hover:bg-neutral-800 flex items-center justify-between gap-2"
+                      >
+                        <span className="truncate">
+                          {c.store_name}{" "}
+                          <span className="text-xs text-slate-500">
+                            ({c.phone_number})
+                          </span>
+                        </span>
+                        {customerId === String(c.id) && (
+                          <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                        )}
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -296,14 +388,17 @@ export function CreateOfflineOrderDialog({
                     onValueChange={(v) =>
                       updateItemRow(idx, "inventory_id", v)
                     }
-                    disabled={isLoadingOptions}
+                    disabled={isLoadingInventory}
                   >
                     <SelectTrigger className="flex-1">
                       <SelectValue placeholder="Select inventory item" />
                     </SelectTrigger>
                     <SelectContent>
                       {inventoryList.map((inv) => (
-                        <SelectItem key={inv.id} value={String(inv.id)}>
+                        <SelectItem
+                          key={inv.inventory_id}
+                          value={String(inv.inventory_id)}
+                        >
                           {getInventoryLabel(inv)}
                         </SelectItem>
                       ))}
@@ -433,6 +528,19 @@ export function CreateOfflineOrderDialog({
           </DialogFooter>
         </form>
       </DialogContent>
+
+      <CreateOfflineCustomerDialog
+        open={isCreateCustomerOpen}
+        onOpenChange={setIsCreateCustomerOpen}
+        onSuccess={(created?: CreatedOfflineCustomer) => {
+          if (created) {
+            setCustomers((prev) => [created, ...prev]);
+            setCustomerId(String(created.id));
+            setSelectedCustomer(created);
+            setIsCustomerDropdownOpen(false);
+          }
+        }}
+      />
     </Dialog>
   );
 }
