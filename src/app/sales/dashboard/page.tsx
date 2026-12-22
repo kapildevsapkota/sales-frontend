@@ -14,7 +14,7 @@ export default function SalesDashboard() {
   const router = useRouter();
   const { user } = useAuth();
   const isSankhamulFranchise =
-    user?.franchise_name?.trim().toLowerCase() === "sankhamul";
+    user?.franchise_name?.trim().toLowerCase() === "sankhamul franchise";
 
   const handleCreateOrder = () => {
     router.push("/sales/create");
