@@ -13,11 +13,24 @@ import {
   ArrowUpDown,
   Check,
   ChevronDown,
+  Loader2,
   Package,
+  Pencil,
   Plus,
   Search,
-  Bell,
+  Trash2,
 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
 import AddProduct from "@/components/inventory/franchise/addproduct";
 import ActivityLog from "@/components/inventory/ActivityLog";
 import Link from "next/link";
@@ -61,6 +74,8 @@ const StockManagement = () => {
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [selectedProductLog, setSelectedProductLog] =
     useState<InventoryItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<InventoryItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const handleProductAdded = () => {
     mutate("https://sales.baliyoventures.com/api/sales/franchise-inventory/");
   };
@@ -105,6 +120,48 @@ const StockManagement = () => {
   // Function to handle edit button click
   const handleEditClick = (product: InventoryItem) => {
     setEditingProduct(product);
+  };
+
+  // Function to handle delete confirmation
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    try {
+      const accessToken = localStorage.getItem("accessToken");
+      const response = await fetch(
+        `https://sales.baliyoventures.com/api/sales/inventory/${deleteTarget.id}/`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        },
+      );
+
+      if (!response.ok) {
+        let errorMessage = "Failed to delete inventory item.";
+        try {
+          const errData = await response.json();
+          errorMessage =
+            errData?.detail || errData?.message || errData?.error || errorMessage;
+        } catch {
+          // ignore JSON parse error
+        }
+        toast.error(errorMessage);
+        return;
+      }
+
+      toast.success(`"${deleteTarget.product}" deleted from inventory.`);
+      mutate("https://sales.baliyoventures.com/api/sales/franchise-inventory/");
+      if (selectedProductLog?.id === deleteTarget.id) {
+        setSelectedProductLog(null);
+      }
+      setDeleteTarget(null);
+    } catch {
+      toast.error("Failed to delete inventory item.");
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   // Function to handle opening the AddProduct dialog
@@ -206,8 +263,8 @@ const StockManagement = () => {
                       <ArrowUpDown className="ml-2 h-4 w-4" />
                     </div>
                     <div className="col-span-2 text-center">Quantity</div>
-                    <div className="col-span-2 text-center">Status</div>
-                    <div className="col-span-2 text-right">Actions</div>
+                    <div className="col-span-3 text-center">Status</div>
+                    <div className="col-span-3 text-right">Actions</div>
                   </div>
 
                   {/* Product list */}
@@ -253,27 +310,24 @@ const StockManagement = () => {
                                   : "Critical"}
                             </span>
                           </div>
-                          <div className="flex justify-end">
+                          <div className="flex justify-end gap-2">
                             <button
-                              className="inline-flex items-center justify-center rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground h-8 w-8 p-0"
+                              type="button"
+                              title="Edit quantity"
+                              aria-label={`Edit ${item.product}`}
+                              className="inline-flex items-center justify-center rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground h-8 w-8 p-0 transition-colors"
                               onClick={() => handleEditClick(item)}
                             >
-                              <span className="sr-only">Edit</span>
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                width="24"
-                                height="24"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                className="h-4 w-4"
-                              >
-                                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path>
-                                <path d="m15 5 4 4"></path>
-                              </svg>
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              title="Delete inventory"
+                              aria-label={`Delete ${item.product}`}
+                              className="inline-flex items-center justify-center rounded-md border border-rose-200 bg-rose-50/60 text-rose-600 hover:bg-rose-100 hover:text-rose-700 h-8 w-8 p-0 transition-colors"
+                              onClick={() => setDeleteTarget(item)}
+                            >
+                              <Trash2 className="h-4 w-4" />
                             </button>
                           </div>
                         </div>
@@ -292,7 +346,7 @@ const StockManagement = () => {
                           <div className="col-span-2 text-center">
                             {item.quantity}
                           </div>
-                          <div className="col-span-2 text-center">
+                          <div className="col-span-3 text-center">
                             <span
                               className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${item.quantity > 50
                                 ? "bg-green-100 text-green-800"
@@ -308,27 +362,24 @@ const StockManagement = () => {
                                   : "Critical"}
                             </span>
                           </div>
-                          <div className="col-span-2 text-right">
+                          <div className="col-span-3 flex items-center justify-end gap-2">
                             <button
-                              className="inline-flex items-center justify-center rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground h-8 w-8 p-0"
+                              type="button"
+                              title="Edit quantity"
+                              aria-label={`Edit ${item.product}`}
+                              className="inline-flex items-center justify-center rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground h-8 w-8 p-0 transition-colors"
                               onClick={() => handleEditClick(item)}
                             >
-                              <span className="sr-only">Edit</span>
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                width="24"
-                                height="24"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                className="h-4 w-4"
-                              >
-                                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path>
-                                <path d="m15 5 4 4"></path>
-                              </svg>
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              title="Delete inventory"
+                              aria-label={`Delete ${item.product}`}
+                              className="inline-flex items-center justify-center rounded-md border border-rose-200 bg-rose-50/60 text-rose-600 hover:bg-rose-100 hover:text-rose-700 h-8 w-8 p-0 transition-colors"
+                              onClick={() => setDeleteTarget(item)}
+                            >
+                              <Trash2 className="h-4 w-4" />
                             </button>
                           </div>
                         </div>
@@ -445,6 +496,59 @@ const StockManagement = () => {
           onClick={() => setSelectedProductLog(null)}
         />
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-rose-600">
+              <Trash2 className="w-5 h-5" />
+              Delete Inventory Item
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-gray-600 text-sm leading-relaxed">
+              Are you sure you want to delete{" "}
+              <span className="font-semibold text-gray-900">
+                {deleteTarget?.product}
+              </span>{" "}
+              (Qty: {deleteTarget?.quantity}) from inventory? This action cannot
+              be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              disabled={isDeleting}
+              onClick={() => setDeleteTarget(null)}
+            >
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isDeleting}
+              onClick={(e) => {
+                e.preventDefault();
+                handleConfirmDelete();
+              }}
+              className="bg-rose-600 hover:bg-rose-700 text-white gap-2"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-4 h-4" />
+                  Delete
+                </>
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
