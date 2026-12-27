@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { useAuth, Role } from "@/contexts/AuthContext";
 import { OfflineCustomer, OfflineCustomersResponse } from "@/types/offline-sales";
 import { useDebounce } from "@/hooks/use-debounce";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,9 +35,11 @@ import {
   CreditCard,
   UserCheck,
   CheckCircle2,
+  Pencil,
 } from "lucide-react";
 import { toast } from "sonner";
 import { isAxiosError } from "axios";
+import { EditOfflineCustomerDialog } from "@/components/offline-sales/customers/EditOfflineCustomerDialog";
 
 interface OfflineCustomersViewProps {
   customerDetailBasePath?: string;
@@ -46,7 +49,10 @@ export function OfflineCustomersView({
   customerDetailBasePath = "/offline-sales/customers",
 }: OfflineCustomersViewProps) {
   const router = useRouter();
+  const { user } = useAuth();
+  const isFranchise = user?.role === Role.Franchise;
   const [customers, setCustomers] = useState<OfflineCustomer[]>([]);
+  const [editCustomer, setEditCustomer] = useState<OfflineCustomer | null>(null);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
@@ -487,16 +493,32 @@ export function OfflineCustomersView({
                         className="py-3.5 px-4 text-center"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <Link href={`${customerDetailBasePath}/${cust.id}`} onClick={(e) => e.stopPropagation()}>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-slate-500 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/40 rounded-lg"
-                            title="View customer details"
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                        </Link>
+                        <div className="flex items-center justify-center gap-1">
+                          <Link href={`${customerDetailBasePath}/${cust.id}`} onClick={(e) => e.stopPropagation()}>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-slate-500 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/40 rounded-lg"
+                              title="View customer details"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                          </Link>
+                          {isFranchise && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg"
+                              title="Edit customer"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditCustomer(cust);
+                              }}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -580,6 +602,14 @@ export function OfflineCustomersView({
         </div>
       </div>
 
+      <EditOfflineCustomerDialog
+        open={Boolean(editCustomer)}
+        onOpenChange={(open) => {
+          if (!open) setEditCustomer(null);
+        }}
+        customer={editCustomer}
+        onSuccess={() => fetchCustomers(currentPage)}
+      />
     </div>
   );
 }

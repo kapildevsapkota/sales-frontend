@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { useAuth, Role } from "@/contexts/AuthContext";
 import { OfflineCustomer, OfflineOrder, OfflineOrdersResponse } from "@/types/offline-sales";
 import { OfflineSalesNav } from "@/components/offline-sales/offline-sales-nav";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,17 +26,22 @@ import {
   Eye,
   UserCheck,
   Calendar,
+  Pencil,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { isAxiosError } from "axios";
+import { EditOfflineCustomerDialog } from "@/components/offline-sales/customers/EditOfflineCustomerDialog";
 
 export default function CustomerDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const { user } = useAuth();
+  const isFranchise = user?.role === Role.Franchise;
   const customerId = params?.id as string;
 
   const [customer, setCustomer] = useState<OfflineCustomer | null>(null);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const [orders, setOrders] = useState<OfflineOrder[]>([]);
   const [isLoadingCustomer, setIsLoadingCustomer] = useState(true);
   const [isLoadingOrders, setIsLoadingOrders] = useState(true);
@@ -169,7 +175,18 @@ export default function CustomerDetailPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {customer && isFranchise && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEditOpen(true)}
+              className="rounded-xl h-9 text-xs gap-1.5 text-blue-600 border-blue-200 hover:bg-blue-50 dark:border-blue-900 dark:hover:bg-blue-950/40"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span>Edit</span>
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -491,6 +508,13 @@ export default function CustomerDetailPage() {
           </div>
         </div>
       ) : null}
+
+      <EditOfflineCustomerDialog
+        open={isEditOpen}
+        onOpenChange={setIsEditOpen}
+        customer={customer}
+        onSuccess={fetchCustomer}
+      />
     </div>
   );
 }
