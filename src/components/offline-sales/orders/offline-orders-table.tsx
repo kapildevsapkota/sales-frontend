@@ -33,13 +33,11 @@ import {
   CheckCircle2,
   CreditCard,
   Pencil,
-  Trash2,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import { RecordPaymentDialog } from "@/components/offline-sales/RecordPaymentDialog";
 import { EditOfflineOrderDialog } from "@/components/offline-sales/orders/EditOfflineOrderDialog";
-import { DeleteOfflineOrderDialog } from "@/components/offline-sales/orders/DeleteOfflineOrderDialog";
 
 interface OfflineOrdersTableProps {
   orderDetailBasePath?: string;
@@ -60,7 +58,6 @@ export function OfflineOrdersTable({
   const debouncedSearch = useDebounce(searchTerm, 400);
   const [paymentOrder, setPaymentOrder] = useState<OfflineOrder | null>(null);
   const [editOrder, setEditOrder] = useState<OfflineOrder | null>(null);
-  const [deleteOrder, setDeleteOrder] = useState<OfflineOrder | null>(null);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -495,32 +492,18 @@ export function OfflineOrdersTable({
                             </Button>
                           </Link>
                           {isFranchise && (
-                            <>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg"
-                                title="Edit order"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setEditOrder(order);
-                                }}
-                              >
-                                <Pencil className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg"
-                                title="Delete order"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setDeleteOrder(order);
-                                }}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg"
+                              title="Edit order"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditOrder(order);
+                              }}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
                           )}
                         </div>
                       </td>
@@ -621,15 +604,6 @@ export function OfflineOrdersTable({
           if (!open) setEditOrder(null);
         }}
         order={editOrder}
-        onSuccess={() => fetchOrders(currentPage)}
-      />
-
-      <DeleteOfflineOrderDialog
-        open={Boolean(deleteOrder)}
-        onOpenChange={(open) => {
-          if (!open) setDeleteOrder(null);
-        }}
-        order={deleteOrder}
         onSuccess={() => fetchOrders(currentPage)}
       />
     </div>

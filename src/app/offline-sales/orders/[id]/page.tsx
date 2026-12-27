@@ -46,7 +46,6 @@ import { RecordPaymentDialog } from "@/components/offline-sales/RecordPaymentDia
 import { EditPaymentDialog } from "@/components/offline-sales/EditPaymentDialog";
 import { DeletePaymentDialog } from "@/components/offline-sales/DeletePaymentDialog";
 import { EditOfflineOrderDialog } from "@/components/offline-sales/orders/EditOfflineOrderDialog";
-import { DeleteOfflineOrderDialog } from "@/components/offline-sales/orders/DeleteOfflineOrderDialog";
 
 export default function OfflineOrderDetailPage() {
   const params = useParams();
@@ -60,7 +59,6 @@ export default function OfflineOrderDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [isRecordPaymentOpen, setIsRecordPaymentOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [editingPayment, setEditingPayment] =
     useState<OfflinePaymentHistoryItem | null>(null);
   const [deletingPayment, setDeletingPayment] =
@@ -231,26 +229,15 @@ export default function OfflineOrderDetailPage() {
 
         <div className="flex items-center gap-2 flex-wrap">
           {order && isFranchise && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsEditOpen(true)}
-                className="rounded-xl h-9 text-xs gap-1.5 text-blue-600 border-blue-200 hover:bg-blue-50 dark:border-blue-900 dark:hover:bg-blue-950/40"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-                <span>Edit</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsDeleteOpen(true)}
-                className="rounded-xl h-9 text-xs gap-1.5 text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-900 dark:hover:bg-rose-950/40"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>Delete</span>
-              </Button>
-            </>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEditOpen(true)}
+              className="rounded-xl h-9 text-xs gap-1.5 text-blue-600 border-blue-200 hover:bg-blue-50 dark:border-blue-900 dark:hover:bg-blue-950/40"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span>Edit</span>
+            </Button>
           )}
           <Button
             variant="outline"
@@ -725,13 +712,6 @@ export default function OfflineOrderDetailPage() {
         onOpenChange={setIsEditOpen}
         order={order}
         onSuccess={fetchOrderDetail}
-      />
-
-      <DeleteOfflineOrderDialog
-        open={isDeleteOpen}
-        onOpenChange={setIsDeleteOpen}
-        order={order}
-        onSuccess={() => router.push("/offline-sales/orders")}
       />
 
       <EditPaymentDialog
