@@ -5,7 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { api } from "@/lib/api";
-import { OfflineOrder } from "@/types/offline-sales";
+import { useAuth, Role } from "@/contexts/AuthContext";
+import { OfflineOrder, OfflinePaymentHistoryItem } from "@/types/offline-sales";
 import { OfflineSalesNav } from "@/components/offline-sales/offline-sales-nav";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -35,21 +36,35 @@ import {
   ExternalLink,
   Eye,
   CheckCircle2,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { isAxiosError } from "axios";
 import { RecordPaymentDialog } from "@/components/offline-sales/RecordPaymentDialog";
+import { EditPaymentDialog } from "@/components/offline-sales/EditPaymentDialog";
+import { DeletePaymentDialog } from "@/components/offline-sales/DeletePaymentDialog";
+import { EditOfflineOrderDialog } from "@/components/offline-sales/orders/EditOfflineOrderDialog";
+import { DeleteOfflineOrderDialog } from "@/components/offline-sales/orders/DeleteOfflineOrderDialog";
 
 export default function OfflineOrderDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const { user } = useAuth();
+  const isFranchise = user?.role === Role.Franchise;
   const orderId = (params?.id as string) || "";
 
   const [order, setOrder] = useState<OfflineOrder | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [isRecordPaymentOpen, setIsRecordPaymentOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [editingPayment, setEditingPayment] =
+    useState<OfflinePaymentHistoryItem | null>(null);
+  const [deletingPayment, setDeletingPayment] =
+    useState<OfflinePaymentHistoryItem | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
 
   // Lightbox for payment screenshot
@@ -214,7 +229,29 @@ export default function OfflineOrderDetailPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {order && isFranchise && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsEditOpen(true)}
+                className="rounded-xl h-9 text-xs gap-1.5 text-blue-600 border-blue-200 hover:bg-blue-50 dark:border-blue-900 dark:hover:bg-blue-950/40"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                <span>Edit</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsDeleteOpen(true)}
+                className="rounded-xl h-9 text-xs gap-1.5 text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-900 dark:hover:bg-rose-950/40"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete</span>
+              </Button>
+            </>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -468,7 +505,7 @@ export default function OfflineOrderDetailPage() {
                               )}
                             </div>
 
-                            {/* Right: amount + screenshot */}
+                            {/* Right: amount + screenshot + edit */}
                             <div className="flex items-center gap-3 shrink-0">
                               <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                                 Rs. {parseFloat(pay.amount || "0").toLocaleString()}
@@ -497,6 +534,28 @@ export default function OfflineOrderDetailPage() {
                               ) : (
                                 <div className="h-10 w-10 rounded-xl bg-slate-100 dark:bg-neutral-800 flex items-center justify-center shrink-0">
                                   <Receipt className="h-4 w-4 text-slate-300" />
+                                </div>
+                              )}
+                              {isFranchise && (
+                                <div className="flex items-center gap-1">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg"
+                                    title="Edit payment"
+                                    onClick={() => setEditingPayment(pay)}
+                                  >
+                                    <Pencil className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg"
+                                    title="Delete payment"
+                                    onClick={() => setDeletingPayment(pay)}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
                                 </div>
                               )}
                             </div>
@@ -658,6 +717,39 @@ export default function OfflineOrderDetailPage() {
         open={isRecordPaymentOpen}
         onOpenChange={setIsRecordPaymentOpen}
         order={order}
+        onSuccess={fetchOrderDetail}
+      />
+
+      <EditOfflineOrderDialog
+        open={isEditOpen}
+        onOpenChange={setIsEditOpen}
+        order={order}
+        onSuccess={fetchOrderDetail}
+      />
+
+      <DeleteOfflineOrderDialog
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+        order={order}
+        onSuccess={() => router.push("/offline-sales/orders")}
+      />
+
+      <EditPaymentDialog
+        open={Boolean(editingPayment)}
+        onOpenChange={(open) => {
+          if (!open) setEditingPayment(null);
+        }}
+        payment={editingPayment}
+        orderRemainingAmount={order?.remaining_amount}
+        onSuccess={fetchOrderDetail}
+      />
+
+      <DeletePaymentDialog
+        open={Boolean(deletingPayment)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingPayment(null);
+        }}
+        payment={deletingPayment}
         onSuccess={fetchOrderDetail}
       />
     </div>

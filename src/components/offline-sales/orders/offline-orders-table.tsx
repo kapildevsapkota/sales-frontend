@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isAxiosError } from "axios";
 import { api } from "@/lib/api";
+import { useAuth, Role } from "@/contexts/AuthContext";
 import { OfflineOrder, OfflineOrdersResponse } from "@/types/offline-sales";
 import { useDebounce } from "@/hooks/use-debounce";
 import { Button } from "@/components/ui/button";
@@ -31,10 +32,14 @@ import {
   Clock,
   CheckCircle2,
   CreditCard,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import { RecordPaymentDialog } from "@/components/offline-sales/RecordPaymentDialog";
+import { EditOfflineOrderDialog } from "@/components/offline-sales/orders/EditOfflineOrderDialog";
+import { DeleteOfflineOrderDialog } from "@/components/offline-sales/orders/DeleteOfflineOrderDialog";
 
 interface OfflineOrdersTableProps {
   orderDetailBasePath?: string;
@@ -44,6 +49,8 @@ export function OfflineOrdersTable({
   orderDetailBasePath = "/offline-sales/orders",
 }: OfflineOrdersTableProps) {
   const router = useRouter();
+  const { user } = useAuth();
+  const isFranchise = user?.role === Role.Franchise;
   const [orders, setOrders] = useState<OfflineOrder[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -52,6 +59,8 @@ export function OfflineOrdersTable({
   const [searchTerm, setSearchTerm] = useState<string>("");
   const debouncedSearch = useDebounce(searchTerm, 400);
   const [paymentOrder, setPaymentOrder] = useState<OfflineOrder | null>(null);
+  const [editOrder, setEditOrder] = useState<OfflineOrder | null>(null);
+  const [deleteOrder, setDeleteOrder] = useState<OfflineOrder | null>(null);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -485,6 +494,34 @@ export function OfflineOrdersTable({
                               <Eye className="h-4 w-4" />
                             </Button>
                           </Link>
+                          {isFranchise && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg"
+                                title="Edit order"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditOrder(order);
+                                }}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg"
+                                title="Delete order"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setDeleteOrder(order);
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -575,6 +612,24 @@ export function OfflineOrdersTable({
           if (!open) setPaymentOrder(null);
         }}
         order={paymentOrder}
+        onSuccess={() => fetchOrders(currentPage)}
+      />
+
+      <EditOfflineOrderDialog
+        open={Boolean(editOrder)}
+        onOpenChange={(open) => {
+          if (!open) setEditOrder(null);
+        }}
+        order={editOrder}
+        onSuccess={() => fetchOrders(currentPage)}
+      />
+
+      <DeleteOfflineOrderDialog
+        open={Boolean(deleteOrder)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteOrder(null);
+        }}
+        order={deleteOrder}
         onSuccess={() => fetchOrders(currentPage)}
       />
     </div>
